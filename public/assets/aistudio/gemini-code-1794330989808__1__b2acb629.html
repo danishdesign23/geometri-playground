@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GEOMETRI STUDIO - Belajar Bangun Ruang</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></link>
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .font-fun { font-family: 'Fredoka', cursive, sans-serif; }
+
+        @keyframes floatRobot {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+        .robot-float {
+            animation: floatRobot 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-[#090d16] text-slate-100 min-h-screen flex flex-col selection:bg-cyan-500 selection:text-white">
+
+    <!-- HEADER UTAMA -->
+    <header class="bg-slate-900/80 backdrop-blur-md border-b border-indigo-900/50 sticky top-0 z-50 px-6 py-4 flex flex-col xl:flex-row justify-between items-center gap-4 shadow-xl">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/30 text-white font-extrabold text-2xl font-fun">
+                GS
+            </div>
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight font-fun bg-gradient-to-r from-cyan-400 via-indigo-300 to-pink-400 bg-clip-text text-transparent">GEOMETRI STUDIO</h1>
+                <p class="text-xs text-slate-400 font-medium">Laboratorium Visualisasi & Analisis Bangun Ruang 3D</p>
+            </div>
+        </div>
+
+        <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl px-4 py-2 flex items-center gap-2 text-xs shadow-inner text-cyan-300 font-medium">
+            <i class="fa-solid fa-graduation-cap text-cyan-400"></i> Modul Interaktif Geometri Ruang
+        </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- KONTROL & NAVIGASI (KIRI) -->
+        <section class="lg:col-span-4 space-y-6">
+            
+            <!-- KOTAK MASKOT ROBOT -->
+            <div class="bg-gradient-to-br from-indigo-900/50 via-slate-900 to-cyan-950/50 border border-cyan-500/30 rounded-2xl p-4 shadow-xl flex items-center gap-4 relative overflow-hidden">
+                <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-cyan-500/10 rounded-full blur-xl pointer-events-none"></div>
+                <div class="robot-float w-16 h-16 shrink-0 bg-cyan-500/20 border border-cyan-400/50 rounded-2xl flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                    <svg class="w-10 h-10 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+                        <circle cx="12" cy="5" r="2"></circle>
+                        <path d="M12 7v4"></path>
+                        <line x1="8" y1="15" x2="8" y2="17"></line>
+                        <line x1="16" y1="15" x2="16" y2="17"></line>
+                        <circle cx="9" cy="13" r="1" fill="currentColor"></circle>
+                        <circle cx="15" cy="13" r="1" fill="currentColor"></circle>
+                    </svg>
+                </div>
+                <div>
+                    <div class="font-fun font-bold text-cyan-300 text-sm flex items-center gap-1.5">
+                        Halo sobat matematika! 🤖 <span class="text-[10px] bg-cyan-500/20 px-1.5 py-0.5 rounded text-cyan-200">GeoBot</span>
+                    </div>
+                    <p id="robot-speech" class="text-xs text-slate-300 mt-1">Pilih bangun ruang di bawah lalu geser slider ukurannya ya!</p>
+                </div>
+            </div>
+
+            <!-- Pilih Bangun Ruang -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-lg backdrop-blur">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-cyan-400 mb-3 flex items-center gap-2 font-fun">
+                    <i class="fa-solid fa-shapes text-cyan-400"></i> Pilih Bangun Ruang
+                </h2>
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="setShape('cube')" id="btn-cube" class="shape-btn px-2.5 py-2.5 rounded-xl font-semibold text-xs transition-all flex flex-col items-center gap-1 bg-cyan-600 text-white shadow-lg shadow-cyan-600/30">
+                        <i class="fa-solid fa-cube text-base"></i> Kubus
+                    </button>
+                    <button onclick="setShape('cuboid')" id="btn-cuboid" class="shape-btn px-2.5 py-2.5 rounded-xl font-semibold text-xs transition-all flex flex-col items-center gap-1 bg-slate-800 text-slate-300 hover:bg-slate-700">
+                        <i class="fa-solid fa-box text-base"></i> Balok
+                    </button>
+                    <button onclick="setShape('pyramid')" id="btn-pyramid" class="shape-btn px-2.5 py-2.5 rounded-xl font-semibold text-xs transition-all flex flex-col items-center gap-1 bg-slate-800 text-slate-300 hover:bg-slate-700">
+                        <i class="fa-solid fa-mountain text-base"></i> Limas
+                    </button>
+                    <button onclick="setShape('prism')" id="btn-prism" class="shape-btn px-2.5 py-2.5 rounded-xl font-semibold text-xs transition-all flex flex-col items-center gap-1 bg-slate-800 text-slate-300 hover:bg-slate-700">
+                        <i class="fa-solid fa-campground text-base"></i> Prisma
+                    </button>
+                    <button onclick="setShape('cylinder')" id="btn-cylinder" class="shape-btn px-2.5 py-2.5 rounded-xl font-semibold text-xs transition-all flex flex-col items-center gap-1 bg-slate-800 text-slate-300 hover:bg-slate-700">
+                        <i class="fa-solid fa-database text-base"></i> Tabung
+                    </button>
+                    <button onclick="setShape('cone')" id="btn-cone" class="shape-btn px-2.5 py-2.5 rounded-xl font-semibold text-xs transition-all flex flex-col items-center gap-1 bg-slate-800 text-slate-300 hover:bg-slate-700">
+                        <i class="fa  -solid fa-triangle-exclamation text-base"></i> Kerucut
+                    </button>
+                    <button onclick="setShape('sphere')" id="dfn-sphere" onclick="setShape('sphere')" id="btn-sphere" class="shape-btn px-2.5 py-2.5 rounded-xl font-semibold text-xs transition-all flex flex-col items-center gap-1 bg-slate-800 text-slate-300 hover:bg-slate-700 col-span-3">
+                        <i class="fa-solid fa-globe text-base"></i> Bola
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pengaturan Dimensi Objek -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-lg backdrop-blur space-y-4">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-cyan-400 flex items-center justify-between font-fun">
+                    <span><i class="fa-solid fa-sliders text-cyan-400"></i> Pengaturan Ukuran</span>
+                    <span id="dim-val-label" class="text-xs bg-slate-800 text-cyan-300 px-2.5 py-1 rounded-md font-bold">30</span>
+                </h2>
+                <div id="sliders-container" class="space-y-3"></div>
+            </div>
+
+            <!-- Mode Analisis Geometri -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-lg backdrop-blur space-y-3">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-2 font-fun">
+                    <i class="fa-solid fa-eye text-cyan-400"></i> Sorot Bagian Bangun
+                </h2>
+                <div class="grid grid-cols-3 gap-2">
+                    <button id="btn-edges" onclick="toggleAnalysis('edges')" class="py-2.5 px-2 rounded-xl font-bold text-[11px] uppercase transition-all bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 flex flex-col items-center gap-1">
+                        <i class="fa-solid fa-lines-leaning text-rose-400"></i> Rusuk
+                    </button>
+                    <button id="btn-faces" onclick="toggleAnalysis('faces')" class="py-2.5 px-2 rounded-xl font-bold text-[11px] uppercase transition-all bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 flex flex-col items-center gap-1">
+                        <i class="fa-solid fa-square text-white"></i> Sisi
+                    </button>
+                    <button id="btn-corners" onclick="toggleAnalysis('corners')" class="py-2.5 px-2 rounded-xl font-bold text-[11px] uppercase transition-all bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 flex flex-col items-center gap-1">
+                        <i class="fa-solid fa-circle-dot text-emerald-400"></i> Titik Sudut
+                    </button>
+                </div>
+            </div>
+
+            <!-- Fitur Baru: Detail Unsur-Unsur Bangun Ruang -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-lg backdrop-blur space-y-3">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-2 font-fun">
+                    <i class="fa-solid fa-list-check text-cyan-400"></i> Unsur-Unsur Bangun Ruang
+                </h2>
+                <div id="elements-panel" class="p-3 bg-slate-800/60 rounded-xl border border-slate-700/50 text-xs space-y-1.5 text-slate-300">
+                    <!-- Dinamis via JS -->
+                </div>
+            </div>
+
+            <!-- Rumus -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-lg backdrop-blur space-y-3">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-2 font-fun">
+                    <i class="fa-solid fa-book-open text-cyan-400"></i> Rumus
+                </h2>
+                <div id="info-panel" class="space-y-3 text-xs text-slate-300"></div>
+            </div>
+
+        </section>
+
+        <!-- AREA 3D & KALKULASI (KANAN) -->
+        <section class="lg:col-span-8 flex flex-col gap-4">
+            <div class="relative bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl h-[520px] flex items-center justify-center">
+                <div class="absolute top-4 left-4 bg-slate-950/80 backdrop-blur border border-slate-800 px-3 py-1.5 rounded-xl text-xs text-slate-400 pointer-events-none flex items-center gap-2 z-10 shadow">
+                    <i class="fa-solid fa-arrows-rotate text-cyan-400 animate-spin"></i> Seret mouse / layar untuk memutar objek 3D
+                </div>
+                <div id="canvas-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+            </div>
+
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-lg backdrop-blur grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+                <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-700/50">
+                    <div class="text-[11px] text-slate-400 uppercase font-semibold">Volume (V)</div>
+                    <div id="calc-volume" class="text-lg font-bold text-cyan-400 mt-1">0.0</div>
+                </div>
+                <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-700/50">
+                    <div class="text-[11px] text-slate-400 uppercase font-semibold">Luas Permukaan (L)</div>
+                    <div id="calc-surface" class="text-lg font-bold text-indigo-400 mt-1">0.0</div>
+                </div>
+                <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-700/50">
+                    <div class="text-[11px] text-slate-400 uppercase font-semibold">Keterangan Rusuk / Sifat</div>
+                    <div id="calc-edges" class="text-sm font-bold text-emerald-400 mt-1">12 Rusuk</div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="mt-auto border-t border-slate-800 bg-slate-900/60 text-center py-4 text-xs text-slate-500">
+        GEOMETRI STUDIO &copy; 2026 &bull; Laboratorium Visualisasi & Analisis Bangun Ruang 3D
+    </footer>
+
+    <!-- SKRIP APLIKASI -->
+    <script>
+        let scene, camera, renderer;
+        let currentShape = 'cube';
+        let shapeMesh, analysisGroup;
+        let showEdges = false, showFaces = false, showCorners = false;
+
+        let dim1 = 30, dim2 = 25, dim3 = 35;
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let cameraAngleX = 0.5, cameraAngleY = 0.8, cameraDistance = 12;
+
+        const robotDialogs = {
+            cube: "Kubus punya 6 sisi kongruen, 12 rusuk sama panjang, dan 8 titik sudut!",
+            cuboid: "Balok memiliki 6 sisi, 12 rusuk, dan 3 pasang sisi sejajar.",
+            pyramid: "Limas segi empat memiliki 5 sisi, 8 rusuk, dan 5 titik sudut.",
+            prism: "Prisma segitiga memiliki 5 sisi, 9 rusuk, dan 6 titik sudut.",
+            cylinder: "Tabung memiliki 3 sisi, 2 rusuk lengkung, dan tidak punya titik sudut!",
+            cone: "Kerucut memiliki 2 sisi, 1 rusuk lengkung, dan 1 titik puncak.",
+            sphere: "Bola hanya memiliki 1 sisi lengkung, tanpa rusuk dan tanpa titik sudut!"
+        };
+
+        const shapeData = {
+            cube: { 
+                name: "Kubus", desc: "Bangun ruang tiga dimensi dibatasi enam sisi kongruen.", vFormula: "s³", sFormula: "6s²", rFormula: "12s",
+                faces: "6 Buah (Berbentuk Persegi)", edges: "12 Buah Rusuk Sama Panjang", corners: "8 Titik Sudut", diagonals: "12 Diagonal Bidang & 4 Diagonal Ruang", bidangDiag: "6 Bidang Diagonal"
+            },
+            cuboid: { 
+                name: "Balok", desc: "Bangun ruang dibatasi tiga pasang sisi sejajar.", vFormula: "p × l × t", sFormula: "2(pl + pt + lt)", rFormula: "4(p + l + t)",
+                faces: "6 Buah (3 Pasang Sisi Sejajar)", edges: "12 Buah Rusuk", corners: "8 Titik Sudut", diagonals: "12 Diagonal Bidang & 4 Diagonal Ruang", bidangDiag: "6 Bidang Diagonal"
+            },
+            pyramid: { 
+                name: "Limas Segi Empat", desc: "Alas segi empat dengan sisi tegak segitiga.", vFormula: "⅓ × Alas × t", sFormula: "Luas Alas + Sisi Tegak", rFormula: "8 Buah Rusuk",
+                faces: "5 Buah (1 Alas Persegi + 4 Segitiga)", edges: "8 Buah Rusuk", corners: "5 Titik Sudut (Termasuk Puncak)", diagonals: "2 Diagonal Bidang Alas", bidangDiag: "2 Bidang Diagonal"
+            },
+            prism: { 
+                name: "Prisma Segitiga", desc: "Alas dan tutup kongruen berbentuk segitiga.", vFormula: "Luas Alas × t", sFormula: "2(Luas Alas) + Keliling × t", rFormula: "9 Buah Rusuk",
+                faces: "5 Buah (2 Segitiga, 3 Persegi Panjang)", edges: "9 Buah Rusuk", corners: "6 Titik Sudut", diagonals: "6 Diagonal Bidang", bidangDiag: "3 Bidang Diagonal"
+            },
+            cylinder: { 
+                name: "Tabung", desc: "Dua lingkaran identik dan selimut lengkung.", vFormula: "πr²t", sFormula: "2πr(r + t)", rFormula: "2 Rusuk Lengkung",
+                faces: "3 Buah (2 Lingkaran Alas/Tutup + 1 Selimut Lengkung)", edges: "2 Buah Rusuk Lengkung (Keliling Lingkaran)", corners: "0 Titik Sudut", diagonals: "Tidak Ada", bidangDiag: "Tidak Ada"
+            },
+            cone: { 
+                name: "Kerucut", desc: "Alas lingkaran dengan puncak lancip.", vFormula: "⅓πr²t", sFormula: "πr(r + s)", rFormula: "1 Rusuk Lengkung",
+                faces: "2 Buah (1 Lingkaran Alas + 1 Selimut Lengkung)", edges: "1 Buah Rusuk Lengkung", corners: "1 Titik Puncak", diagonals: "Tidak Ada", bidangDiag: "Tidak Ada"
+            },
+            sphere: { 
+                name: "Bola", desc: "Permukaan tertutup berjarak sama dari pusat.", vFormula: "⁴/₃πr³", sFormula: "4πr²", rFormula: "Tidak Ada (0)",
+                faces: "1 Buah Sisi Lengkung (Selimut Bola)", edges: "0 Rusuk", corners: "0 Titik Sudut", diagonals: "Jari-jari (r) & Diameter (d)", bidangDiag: "Tak Terhingga (Melalui Pusat)"
+            }
+        };
+
+        function init() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x090d16);
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+            updateCameraPosition();
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            container.addEventListener('mousedown', (e) => { isDragging = true; previousMousePosition = { x: e.clientX, y: e.clientY }; });
+            container.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                cameraAngleY -= (e.clientX - previousMousePosition.x) * 0.008;
+                cameraAngleX -= (e.clientY - previousMousePosition.y) * 0.008;
+                cameraAngleX = Math.max(0.1, Math.min(Math.PI - 0.1, cameraAngleX));
+                updateCameraPosition();
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+            window.addEventListener('mouseup', () => { isDragging = false; });
+
+            scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+            dirLight.position.set(10, 20, 15);
+            scene.add(dirLight);
+
+            setupSliders();
+            buildShape();
+            updateUI();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            });
+            animate();
+        }
+
+        function updateCameraPosition() {
+            camera.position.x = cameraDistance * Math.sin(cameraAngleX) * Math.sin(cameraAngleY);
+            camera.position.y = cameraDistance * Math.cos(cameraAngleX);
+            camera.position.z = cameraDistance * Math.sin(cameraAngleX) * Math.cos(cameraAngleY);
+            camera.lookAt(0, 0, 0);
+        }
+
+        function setShape(shape) {
+            currentShape = shape;
+            document.getElementById('robot-speech').innerText = robotDialogs[shape];
+
+            document.querySelectorAll('.shape-btn').forEach(btn => {
+                btn.className = "shape-btn px-2.5 py-2.5 rounded-xl font-semibold text-xs transition-all flex flex-col items-center gap-1 bg-slate-800 text-slate-300 hover:bg-slate-700 " + (btn.id === 'btn-sphere' ? 'col-span-3' : '');
+            });
+            document.getElementById(`btn-${shape}`).className = "shape-btn px-2.5 py-2.5 rounded-xl font-semibold text-xs transition-all flex flex-col items-center gap-1 bg-cyan-600 text-white shadow-lg shadow-cyan-600/30 " + (shape === 'sphere' ? 'col-span-3' : '');
+            
+            setupSliders();
+            buildShape();
+            updateUI();
+            updateCalculations();
+        }
+
+        function setupSliders() {
+            const container = document.getElementById('sliders-container');
+            container.innerHTML = '';
+            if (currentShape === 'cuboid') {
+                container.innerHTML = `
+                    <div><div class="flex justify-between text-xs text-slate-400 mb-1"><span>Panjang (p)</span><span id="v1" class="font-bold text-cyan-400">${dim1}</span></div><input type="range" min="1" max="100" value="${dim1}" class="w-full accent-cyan-500 cursor-pointer bg-slate-800 rounded-lg h-2" oninput="onSliderChange(1, this.value)"></div>
+                    <div><div class="flex justify-between text-xs text-slate-400 mb-1"><span>Lebar (l)</span><span id="v2" class="font-bold text-cyan-400">${dim2}</span></div><input type="range" min="1" max="100" value="${dim2}" class="w-full accent-cyan-500 cursor-pointer bg-slate-800 rounded-lg h-2" oninput="onSliderChange(2, this.value)"></div>
+                    <div><div class="flex justify-between text-xs text-slate-400 mb-1"><span>Tinggi (t)</span><span id="v3" class="font-bold text-cyan-400">${dim3}</span></div><input type="range" min="1" max="100" value="${dim3}" class="w-full accent-cyan-500 cursor-pointer bg-slate-800 rounded-lg h-2" oninput="onSliderChange(3, this.value)"></div>
+                `;
+            } else if (currentShape === 'cone' || currentShape === 'cylinder') {
+                container.innerHTML = `
+                    <div><div class="flex justify-between text-xs text-slate-400 mb-1"><span>Jari-jari (r)</span><span id="v1" class="font-bold text-cyan-400">${dim1}</span></div><input type="range" min="1" max="100" value="${dim1}" class="w-full accent-cyan-500 cursor-pointer bg-slate-800 rounded-lg h-2" oninput="onSliderChange(1, this.value)"></div>
+                    <div><div class="flex justify-between text-xs text-slate-400 mb-1"><span>Tinggi (t)</span><span id="v3" class="font-bold text-cyan-400">${dim3}</span></div><input type="range" min="1" max="100" value="${dim3}" class="w-full accent-cyan-500 cursor-pointer bg-slate-800 rounded-lg h-2" oninput="onSliderChange(3, this.value)"></div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <div><div class="flex justify-between text-xs text-slate-400 mb-1"><span>Panjang Sisi / Jari-jari</span><span id="v1" class="font-bold text-cyan-400">${dim1}</span></div><input type="range" min="1" max="100" value="${dim1}" class="w-full accent-cyan-500 cursor-pointer bg-slate-800 rounded-lg h-2" oninput="onSliderChange(1, this.value)"></div>
+                `;
+            }
+        }
+
+        function onSliderChange(id, val) {
+            val = parseFloat(val);
+            if(id === 1) dim1 = val;
+            if(id === 2) dim2 = val;
+            if(id === 3) dim3 = val;
+            const disp = document.getElementById(`v${id}`);
+            if(disp) disp.innerText = val;
+            document.getElementById('dim-val-label').innerText = val;
+            buildShape();
+            updateCalculations();
+        }
+
+        function toggleAnalysis(type) {
+            if (type === 'edges') showEdges = !showEdges;
+            if (type === 'faces') showFaces = !showFaces;
+            if (type === 'corners') showCorners = !showCorners;
+            updateAnalysisButtonUI('edges', showEdges, 'rose');
+            updateAnalysisButtonUI('faces', showFaces, 'white');
+            updateAnalysisButtonUI('corners', showCorners, 'emerald');
+            buildShape();
+        }
+
+        function updateAnalysisButtonUI(type, active, color) {
+            const btn = document.getElementById(`btn-${type}`);
+            if (active) {
+                if(color === 'white') {
+                    btn.className = "py-2.5 px-2 rounded-xl font-bold text-[11px] uppercase transition-all bg-white/20 border border-white text-white flex flex-col items-center gap-1";
+                } else {
+                    btn.className = `py-2.5 px-2 rounded-xl font-bold text-[11px] uppercase transition-all bg-${color}-600/20 border border-${color}-500 text-${color}-300 flex flex-col items-center gap-1`;
+                }
+            } else {
+                btn.className = "py-2.5 px-2 rounded-xl font-bold text-[11px] uppercase transition-all bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 flex flex-col items-center gap-1";
+            }
+        }
+
+        function buildShape() {
+            if (shapeMesh) scene.remove(shapeMesh);
+            if (analysisGroup) scene.remove(analysisGroup);
+
+            shapeMesh = new THREE.Group();
+            analysisGroup = new THREE.Group();
+
+            let mainMat = new THREE.MeshPhysicalMaterial({
+                color: showFaces ? 0xffffff : 0x6366f1,
+                metalness: 0.15, roughness: 0.25, transparent: true, opacity: showFaces ? 0.9 : 0.92, side: THREE.DoubleSide
+            });
+
+            let geom, sf = 0.04;
+            let w = dim1 * sf, h = dim3 * sf, d = dim2 * sf;
+
+            if (currentShape === 'cube') {
+                geom = new THREE.BoxGeometry(w, w, w);
+            } else if (currentShape === 'cuboid') {
+                geom = new THREE.BoxGeometry(w, h, d);
+            } else if (currentShape === 'pyramid') {
+                geom = new THREE.ConeGeometry(w * 0.7, w * 1.2, 4);
+            } else if (currentShape === 'prism') {
+                geom = new THREE.CylinderGeometry(w * 0.6, w * 0.6, w * 1.2, 3);
+            } else if (currentShape === 'cylinder') {
+                geom = new THREE.CylinderGeometry(w, w, h, 32);
+            } else if (currentShape === 'cone') {
+                geom = new THREE.ConeGeometry(w, h, 32);
+            } else if (currentShape === 'sphere') {
+                geom = new THREE.SphereGeometry(w, 32, 32);
+            }
+
+            const mesh = new THREE.Mesh(geom, mainMat);
+            if (currentShape === 'pyramid') mesh.rotation.y = Math.PI / 4;
+            shapeMesh.add(mesh);
+
+            if (currentShape !== 'sphere') {
+                if (showEdges) {
+                    const wireMat = new THREE.LineBasicMaterial({ color: 0xf43f5e, linewidth: 3 });
+                    const edgesGeom = new THREE.EdgesGeometry(geom);
+                    const wireframe = new THREE.LineSegments(edgesGeom, wireMat);
+                    analysisGroup.add(wireframe);
+                }
+                if (showCorners && (currentShape === 'cube' || currentShape === 'cuboid')) {
+                    const spMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+                    let hw = w/2, hh = (currentShape === 'cube' ? w : h)/2, hd = (currentShape === 'cube' ? w : d)/2;
+                    [[-hw,-hh,-hd],[hw,-hh,-hd],[hw,-hh,hd],[-hw,-hh,hd],[-hw,hh,-hd],[hw,hh,-hd],[hw,hh,hd],[-hw,hh,hd]].forEach(pos => {
+                        let sp = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), spMat);
+                        sp.position.set(...pos);
+                        analysisGroup.add(sp);
+                    });
+                }
+            }
+
+            scene.add(shapeMesh);
+            scene.add(analysisGroup);
+        }
+
+        function updateUI() {
+            const data = shapeData[currentShape];
+            document.getElementById('info-panel').innerHTML = `
+                <div><strong class="text-white">${data.name}:</strong> ${data.desc}</div>
+                <div class="p-2.5 bg-slate-800/60 rounded-xl border border-slate-700/50 space-y-1">
+                    <div><span class="text-cyan-400 font-semibold">Volume:</span> <code>${data.vFormula}</code></div>
+                    <div><span class="text-indigo-400 font-semibold">Luas:</span> <code>${data.sFormula}</code></div>
+                    <div><span class="text-emerald-400 font-semibold">Rusuk:</span> <code>${data.rFormula}</code></div>
+                </div>
+                <div class="text-slate-400 font-medium">${data.properties}</div>
+            `;
+            updateCalculations();
+        }
+
+        function updateCalculations() {
+            let v = 0, s = 0;
+            const data = shapeData[currentShape];
+
+            if (currentShape === 'cube') {
+                v = Math.pow(dim1, 3); s = 6 * Math.pow(dim1, 2);
+            } else if (currentShape === 'cuboid') {
+                v = dim1 * dim2 * dim3; s = 2 * (dim1*dim2 + dim1*dim3 + dim2*dim3);
+            } else if (currentShape === 'pyramid') {
+                let h = dim1 * 1.2; v = (1/3) * (dim1 * dim1) * h;
+                let slant = Math.sqrt(Math.pow(dim1/2, 2) + Math.pow(h, 2));
+                s = (dim1 * dim1) + 4 * (0.5 * dim1 * slant);
+            } else if (currentShape === 'prism') {
+                let a = dim1, h = dim1 * 1.2, ba = 0.5 * a * (a * Math.sin(Math.PI/3));
+                v = ba * h; s = (2 * ba) + (3 * a * h);
+            } else if (currentShape === 'cylinder') {
+                v = Math.PI * Math.pow(dim1, 2) * dim3;
+                s = 2 * Math.PI * dim1 * (dim1 + dim3);
+            } else if (currentShape === 'cone') {
+                v = (1/3) * Math.PI * Math.pow(dim1, 2) * dim3;
+                let slant = Math.sqrt(Math.pow(dim1, 2) + Math.pow(dim3, 2));
+                s = Math.PI * dim1 * (dim1 + slant);
+            } else if (currentShape === 'sphere') {
+                v = (4/3) * Math.PI * Math.pow(dim1, 3);
+                s = 4 * Math.PI * Math.pow(dim1, 2);
+            }
+
+            document.getElementById('calc-volume').innerText = v.toFixed(1);
+            document.getElementById('calc-surface').innerText = s.toFixed(1);
+            document.getElementById('calc-edges').innerText = currentShape === 'cylinder' ? "2 Rusuk Lengkung" : (currentShape === 'sphere' ? "Tanpa Rusuk" : "12 Rusuk");
+
+            document.getElementById('elements-panel').innerHTML = `
+                <div><span class="text-cyan-400 font-semibold">Jumlah Sisi:</span> <span class="text-white">${data.faces}</span></div>
+                <div><span class="text-indigo-400 font-semibold">Jumlah Rusuk:</span> <span class="text-white">${data.edges}</span></div>
+                <div><span class="text-emerald-400 font-semibold">Titik Sudut:</span> <span class="text-white">${data.corners}</span></div>
+                <div><span class="text-amber-400 font-semibold">Diagonal:</span> <span class="text-white">${data.diagonals}</span></div>
+                <div><span class="text-rose-400 font-semibold">Bidang Diagonal:</span> <span class="text-white">${data.bidangDiag}</span></div>
+            `;
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (!isDragging) {
+                cameraAngleY += 0.003;
+                updateCameraPosition();
+            }
+            renderer.render(scene, camera);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        // Di HP/tablet: paksa layout desktop (lebar 1280px) lalu diskalakan pas ke layar,
+        // sehingga tampilannya sama persis dengan di laptop/PC.
+        (function () {
+            var isTouch = /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(navigator.userAgent) ||
+                          (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+            if (isTouch) {
+                document.querySelector('meta[name="viewport"]').setAttribute(
+                    'content', 'width=1280, viewport-fit=cover');
+            }
+        })();
+    </script>
+    <title>GEOMETRI PLAYGROUND - Petualangan Bangun Ruang 3D bersama Geohoo!</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Fredoka (Kartun/Bulat) & Nunito -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap');
+
+        :root {
+            --ink: #1e293b;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #fef9c3;
+            background-image: 
+                radial-gradient(#fde047 2.5px, transparent 2.5px),
+                radial-gradient(#bae6fd 2.5px, #fffbeb 2.5px);
+            background-size: 44px 44px;
+            background-position: 0 0, 22px 22px;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .font-cartoon {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Gaya Kartu & Tombol Cartoon Pop / Neo-Brutalism */
+        .cartoon-card {
+            background-color: #ffffff;
+            border: 3px solid #1e293b;
+            border-radius: 1.5rem;
+            box-shadow: 5px 5px 0px #1e293b;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+        }
+
+        .cartoon-btn {
+            border: 3px solid #1e293b;
+            border-radius: 1.1rem;
+            box-shadow: 3px 3px 0px #1e293b;
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+        }
+
+        .cartoon-btn:hover {
+            transform: translate(-1.5px, -1.5px) scale(1.02);
+            box-shadow: 5px 5px 0px #1e293b;
+        }
+
+        .cartoon-btn:active {
+            transform: translate(2px, 2px) scale(0.97);
+            box-shadow: 1px 1px 0px #1e293b;
+        }
+
+        /* Custom Slider Kartun */
+        input[type=range].cartoon-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 12px;
+            background: #e2e8f0;
+            border: 2.5px solid #1e293b;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type=range].cartoon-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #f97316;
+            border: 3px solid #1e293b;
+            cursor: pointer;
+            box-shadow: 2px 2px 0px #1e293b;
+            transition: transform 0.15s ease;
+        }
+        input[type=range].cartoon-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            background: #fb923c;
+        }
+
+        /* Animasi Maskot Geohoo */
+        @keyframes floatGeohoo {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(1.2deg); }
+        }
+        @keyframes jumpGeohoo {
+            0% { transform: scale(1, 1) translateY(0); }
+            30% { transform: scale(1.12, 0.88) translateY(4px); }
+            60% { transform: scale(0.92, 1.1) translateY(-16px); }
+            100% { transform: scale(1, 1) translateY(0); }
+        }
+        @keyframes blinkEyes {
+            0%, 92%, 100% { transform: scaleY(1); }
+            96% { transform: scaleY(0.1); }
+        }
+        @keyframes wavePointer {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(-9deg); }
+        }
+        @keyframes popNet2D {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .net-2d-animate {
+            animation: popNet2D 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .geohoo-idle {
+            animation: floatGeohoo 3s ease-in-out infinite;
+        }
+        .geohoo-jump {
+            animation: jumpGeohoo 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .geohoo-eyes {
+            transform-origin: center 74px;
+            animation: blinkEyes 4s infinite;
+        }
+        .geohoo-arm-pointer {
+            transform-origin: 148px 128px;
+            animation: wavePointer 2.2s ease-in-out infinite;
+        }
+
+        /* Speech Bubble Komik */
+        .speech-bubble {
+            position: relative;
+            background: #ffffff;
+            border: 3px solid #1e293b;
+            border-radius: 1.35rem;
+            box-shadow: 4px 4px 0px #1e293b;
+        }
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            right: -14px;
+            top: 50%;
+            transform: translateY(-50%);
+            border-width: 10px 0 10px 14px;
+            border-style: solid;
+            border-color: transparent transparent transparent #1e293b;
+        }
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            right: -9px;
+            top: 50%;
+            transform: translateY(-50%);
+            border-width: 7px 0 7px 10px;
+            border-style: solid;
+            border-color: transparent transparent transparent #ffffff;
+            z-index: 1;
+        }
+
+        @media (max-width: 640px) {
+            .speech-bubble::after {
+                right: auto;
+                left: 50%;
+                top: auto;
+                bottom: -14px;
+                transform: translateX(-50%);
+                border-width: 14px 10px 0 10px;
+                border-color: #1e293b transparent transparent transparent;
+            }
+            .speech-bubble::before {
+                right: auto;
+                left: 50%;
+                top: auto;
+                bottom: -9px;
+                transform: translateX(-50%);
+                border-width: 10px 7px 0 7px;
+                border-color: #ffffff transparent transparent transparent;
+            }
+        }
+
+        /* Pola Grid Kertas Milimeter 2D untuk Jaring-Jaring */
+        .grid-paper-2d {
+            background-color: #fffbeb;
+            background-image:
+                linear-gradient(to right, rgba(30, 41, 59, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(30, 41, 59, 0.08) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        /* ===== ANIMASI MOTION HALUS ===== */
+        :root { --ease-out: cubic-bezier(0.22, 1, 0.36, 1); --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1); }
+        html { scroll-behavior: smooth; }
+
+        @keyframes riseIn   { from { opacity: 0; transform: translateY(28px) scale(0.97); } to { opacity: 1; transform: none; } }
+        @keyframes dropIn   { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
+        @keyframes fadeSlide{ from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        @keyframes viewSwap { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+        @keyframes popIn    { 0% { opacity: 0; transform: scale(0.6) translateY(6px); } 100% { opacity: 1; transform: none; } }
+        @keyframes logoWobble { 0%, 100% { transform: rotate(-3deg) scale(1); } 50% { transform: rotate(3deg) scale(1.07); } }
+        @keyframes badgePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+
+        header { animation: dropIn 0.7s var(--ease-out) backwards; }
+        footer { animation: fadeSlide 0.8s var(--ease-out) 0.9s backwards; }
+
+        main section > * { animation: riseIn 0.75s var(--ease-out) backwards; }
+        main section:first-child > *:nth-child(1) { animation-delay: 0.10s; }
+        main section:first-child > *:nth-child(2) { animation-delay: 0.20s; }
+        main section:first-child > *:nth-child(3) { animation-delay: 0.30s; }
+        main section:first-child > *:nth-child(4) { animation-delay: 0.40s; }
+        main section:first-child > *:nth-child(5) { animation-delay: 0.50s; }
+        main section:last-child  > *:nth-child(1) { animation-delay: 0.20s; }
+        main section:last-child  > *:nth-child(2) { animation-delay: 0.32s; }
+        main section:last-child  > *:nth-child(3) { animation-delay: 0.44s; }
+
+        /* Kartu hasil perhitungan muncul berurutan */
+        main section:last-child > *:nth-child(3) > * { animation: riseIn 0.7s var(--ease-out) backwards; }
+        main section:last-child > *:nth-child(3) > *:nth-child(1) { animation-delay: 0.60s; }
+        main section:last-child > *:nth-child(3) > *:nth-child(2) { animation-delay: 0.72s; }
+        main section:last-child > *:nth-child(3) > *:nth-child(3) { animation-delay: 0.84s; }
+
+        /* Panel info berganti isi dengan halus */
+        #info-panel > * { animation: fadeSlide 0.5s var(--ease-out) backwards; }
+        #info-panel > *:nth-child(2) { animation-delay: 0.07s; }
+        #info-panel > *:nth-child(3) { animation-delay: 0.14s; }
+
+        .speech-in  { animation: fadeSlide 0.45s var(--ease-out); }
+        .view-swap  { animation: viewSwap 0.55s var(--ease-out) backwards; }
+        .pop-in     { animation: popIn 0.45s var(--ease-back) backwards; }
+        .logo-wobble { animation: logoWobble 4.5s ease-in-out infinite; }
+        .badge-pulse { animation: badgePulse 2.6s ease-in-out infinite; }
+
+        /* Hover kartu lebih lembut */
+        .cartoon-card { transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out); }
+        .cartoon-card:hover { transform: translate(-2px, -3px); box-shadow: 8px 9px 0px #1e293b; }
+        .cartoon-btn { transition: transform 0.25s var(--ease-back), box-shadow 0.25s var(--ease-out), background-color 0.3s ease, color 0.3s ease; }
+        input[type=range].cartoon-slider::-webkit-slider-thumb { transition: transform 0.2s var(--ease-back), background-color 0.2s ease; }
+
+        /* Toast halus */
+        #cartoon-toast {
+            left: 50%;
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, -24px) scale(0.9);
+            transition: opacity 0.4s var(--ease-out), transform 0.5s var(--ease-back);
+        }
+        #cartoon-toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- NOTIFIKASI TOAST KARTUN (Pengganti alert) -->
+    <div id="cartoon-toast" class="fixed top-24 z-[10000]">
+        <div class="bg-amber-300 border-3 border-slate-800 rounded-2xl px-5 py-3 shadow-[4px_4px_0px_#1e293b] flex items-center gap-3 font-bold text-slate-900 text-sm">
+            <span class="text-xl">🦉</span>
+            <span id="toast-message">Pesan dari Geohoo!</span>
+        </div>
+    </div>
+
+    <!-- HEADER UTAMA CERIA & RAPI -->
+    <header class="bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 border-b-4 border-slate-800 sticky top-0 z-50 px-4 md:px-6 py-3 shadow-[0_4px_0px_#1e293b]">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row justify-between items-center gap-3">
+            <!-- Logo & Judul -->
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-orange-500 border-3 border-slate-800 shadow-[3px_3px_0px_#1e293b] logo-wobble flex items-center justify-center text-white font-cartoon font-bold text-2xl -rotate-3 flex-shrink-0">
+                    <i class="fa-solid fa-cubes"></i>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-white drop-shadow-[2px_2px_0px_#1e293b]">
+                            GEOMETRI PLAYGROUND
+                        </h1>
+                        <span class="badge-pulse bg-yellow-300 text-slate-900 border-2 border-slate-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full shadow-[2px_2px_0px_#1e293b] uppercase tracking-wider">
+                            Edisi Interaktif
+                        </span>
+                    </div>
+                    <p class="text-xs md:text-sm text-sky-50 font-extrabold drop-shadow-[1px_1px_0px_#1e293b]">
+                        Belajar Bangun Ruang 3D Seru Bareng <span class="text-yellow-300 underline decoration-wavy">Geohoo!</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Kredit Pembuat & Kontak WhatsApp Tertata Rapi -->
+            <div class="bg-white border-3 border-slate-800 rounded-2xl px-3.5 py-2 shadow-[3px_3px_0px_#1e293b] flex flex-col sm:flex-row items-center gap-2 sm:gap-3 text-xs">
+                <div class="flex flex-wrap justify-center items-center gap-2">
+                    <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-300 px-2 py-1 rounded-xl">
+                        <span class="bg-sky-200 border border-slate-800 px-1.5 py-0.5 rounded-md text-sky-900"><i class="fa-solid fa-user-astronaut"></i></span>
+                        <span class="font-extrabold text-slate-800">Setyo Angga Maulana</span>
+                        <a href="https://wa.me/6288227587161" target="_blank" rel="noopener noreferrer" class="bg-emerald-400 hover:bg-emerald-300 text-slate-900 border-2 border-slate-800 px-2 py-0.5 rounded-lg font-extrabold transition transform hover:scale-105 inline-flex items-center gap-1">
+                            <i class="fa-brands fa-whatsapp"></i> 0882-2758-7161
+                        </a>
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-300 px-2 py-1 rounded-xl">
+                        <span class="bg-purple-200 border border-slate-800 px-1.5 py-0.5 rounded-md text-purple-900"><i class="fa-solid fa-user-ninja"></i></span>
+                        <span class="font-extrabold text-slate-800">Akmal Muqsidinata</span>
+                        <a href="https://wa.me/6285198227067" target="_blank" rel="noopener noreferrer" class="bg-emerald-400 hover:bg-emerald-300 text-slate-900 border-2 border-slate-800 px-2 py-0.5 rounded-lg font-extrabold transition transform hover:scale-105 inline-flex items-center gap-1">
+                            <i class="fa-brands fa-whatsapp"></i> 0851-9822-7067
+                        </a>
+                    </div>
+                </div>
+                <div class="bg-amber-200 border-2 border-slate-800 text-slate-900 px-3 py-1 rounded-xl font-extrabold text-[11px] flex items-center gap-1.5 text-center shadow-[2px_2px_0px_#1e293b]">
+                    <i class="fa-solid fa-comment-dots text-orange-600 text-sm"></i>
+                    <span>Mau tanya-tanya seputar Geometri Playground? Chat no ini ya! Gausah sungkan 😊</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- PANEL KONTROL & NAVIGASI (KIRI - 4 KOLOM) -->
+        <section class="lg:col-span-4 space-y-5">
+            
+            <!-- 1. Pilih Bangun Ruang Warna-Warni -->
+            <div class="cartoon-card p-5 bg-white">
+                <h2 class="text-base font-bold text-slate-800 mb-3.5 flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-orange-400 border-2 border-slate-800 text-white flex items-center justify-center text-sm shadow-[2px_2px_0px_#1e293b]">
+                        <i class="fa-solid fa-shapes"></i>
+                    </span>
+                    Pilih Bangun Ruang
+                </h2>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <!-- Kubus (Biru) -->
+                    <button onclick="setShape('cube')" id="btn-cube" class="shape-btn cartoon-btn py-2.5 px-2 font-cartoon font-bold text-xs flex flex-col items-center gap-1 bg-sky-400 text-slate-900 ring-2 ring-slate-900">
+                        <i class="fa-solid fa-cube text-lg"></i> Kubus
+                    </button>
+                    <!-- Balok (Hijau) -->
+                    <button onclick="setShape('cuboid')" id="btn-cuboid" class="shape-btn cartoon-btn py-2.5 px-2 font-cartoon font-semibold text-xs flex flex-col items-center gap-1 bg-emerald-100 text-slate-800 hover:bg-emerald-300">
+                        <i class="fa-solid fa-box text-lg text-emerald-600"></i> Balok
+                    </button>
+                    <!-- Limas (Kuning/Oranye) -->
+                    <button onclick="setShape('pyramid')" id="btn-pyramid" class="shape-btn cartoon-btn py-2.5 px-2 font-cartoon font-semibold text-xs flex flex-col items-center gap-1 bg-amber-100 text-slate-800 hover:bg-amber-300">
+                        <i class="fa-solid fa-mountain text-lg text-amber-600"></i> Limas
+                    </button>
+                    <!-- Prisma (Ungu) -->
+                    <button onclick="setShape('prism')" id="btn-prism" class="shape-btn cartoon-btn py-2.5 px-2 font-cartoon font-semibold text-xs flex flex-col items-center gap-1 bg-purple-100 text-slate-800 hover:bg-purple-300">
+                        <i class="fa-solid fa-campground text-lg text-purple-600"></i> Prisma
+                    </button>
+                    <!-- Tabung (Oranye) -->
+                    <button onclick="setShape('cylinder')" id="btn-cylinder" class="shape-btn cartoon-btn py-2.5 px-2 font-cartoon font-semibold text-xs flex flex-col items-center gap-1 bg-orange-100 text-slate-800 hover:bg-orange-300">
+                        <i class="fa-solid fa-database text-lg text-orange-600"></i> Tabung
+                    </button>
+                    <!-- Kerucut (Biru Tua) -->
+                    <button onclick="setShape('cone')" id="btn-cone" class="shape-btn cartoon-btn py-2.5 px-2 font-cartoon font-semibold text-xs flex flex-col items-center gap-1 bg-blue-100 text-blue-950 hover:bg-blue-200">
+                        <i class="fa-solid fa-ice-cream text-lg text-blue-800"></i> Kerucut
+                    </button>
+                    <!-- Bola (Cyan) -->
+                    <button onclick="setShape('sphere')" id="btn-sphere" class="shape-btn cartoon-btn py-2.5 px-2 font-cartoon font-semibold text-xs flex items-center justify-center gap-2 bg-cyan-100 text-slate-800 hover:bg-cyan-300 col-span-3">
+                        <i class="fa-solid fa-globe text-lg text-cyan-600"></i> Bola (Sphere)
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Pengaturan Dimensi Objek (Skala 1 - 100) -->
+            <div class="cartoon-card p-5 bg-sky-50 space-y-4">
+                <h2 class="text-base font-bold text-slate-800 flex items-center justify-between">
+                    <span class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-sky-400 border-2 border-slate-800 text-white flex items-center justify-center text-sm shadow-[2px_2px_0px_#1e293b]">
+                            <i class="fa-solid fa-ruler-combined"></i>
+                        </span>
+                        Atur Ukuran (cm)
+                    </span>
+                    <span id="dim-val-label" class="text-xs font-extrabold bg-yellow-300 border-2 border-slate-800 text-slate-900 px-2.5 py-0.5 rounded-full shadow-[2px_2px_0px_#1e293b]">30 cm</span>
+                </h2>
+                <div id="sliders-container" class="space-y-3.5">
+                    <!-- Dinamis via JS -->
+                </div>
+            </div>
+
+            <!-- 3. Mode Analisis Geometri (Rusuk Merah, Sisi Putih, Sudut Hitam) -->
+            <div class="cartoon-card p-5 bg-white space-y-3">
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-emerald-400 border-2 border-slate-800 text-white flex items-center justify-center text-sm shadow-[2px_2px_0px_#1e293b]">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </span>
+                    Detektor Unsur Ruang
+                </h2>
+                <div class="grid grid-cols-3 gap-2">
+                    <!-- Rusuk (Merah) -->
+                    <button id="btn-edges" onclick="toggleAnalysis('edges')" class="cartoon-btn py-2.5 px-1.5 font-extrabold text-[11px] bg-rose-50 hover:bg-rose-100 text-slate-800 flex flex-col items-center gap-1">
+                        <i class="fa-solid fa-lines-leaning text-rose-600 text-base"></i> Rusuk (Merah)
+                    </button>
+                    <!-- Sisi (Putih) -->
+                    <button id="btn-faces" onclick="toggleAnalysis('faces')" class="cartoon-btn py-2.5 px-1.5 font-extrabold text-[11px] bg-slate-100 hover:bg-white text-slate-800 flex flex-col items-center gap-1">
+                        <span class="w-4 h-4 rounded bg-white border-2 border-slate-800 inline-block shadow-xs"></span> Sisi (Putih)
+                    </button>
+                    <!-- Sudut (Hitam) -->
+                    <button id="btn-corners" onclick="toggleAnalysis('corners')" class="cartoon-btn py-2.5 px-1.5 font-extrabold text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-800 flex flex-col items-center gap-1">
+                        <i class="fa-solid fa-circle-dot text-slate-900 text-base"></i> Sudut (Hitam)
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4. Simulasi Jaring-Jaring 2D -->
+            <div class="cartoon-card p-5 bg-amber-50 space-y-3">
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-amber-400 border-2 border-slate-800 text-slate-900 flex items-center justify-center text-sm shadow-[2px_2px_0px_#1e293b]">
+                        <i class="fa-solid fa-box-open"></i>
+                    </span>
+                    Bedah Jaring-Jaring 2D
+                </h2>
+                <button id="btn-net" onclick="toggleNet()" class="cartoon-btn w-full py-3 px-4 font-cartoon font-bold text-sm tracking-wide flex items-center justify-center gap-2 bg-orange-400 hover:bg-orange-300 text-slate-900">
+                    <i class="fa-solid fa-puzzle-piece text-white drop-shadow-[1px_1px_0px_#1e293b]"></i>
+                    <span id="net-text">Buka Jaring-Jaring 2D</span>
+                </button>
+            </div>
+
+            <!-- 5. Informasi & Rumus -->
+            <div class="cartoon-card p-5 bg-purple-50 space-y-3">
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-purple-500 border-2 border-slate-800 text-white flex items-center justify-center text-sm shadow-[2px_2px_0px_#1e293b]">
+                        <i class="fa-solid fa-book-open"></i>
+                    </span>
+                    Catatan Rumus Geohoo
+                </h2>
+                <div id="info-panel" class="space-y-3 text-xs text-slate-800 font-semibold"></div>
+            </div>
+
+        </section>
+
+        <!-- AREA 3D, MASKOT GEOHOO & KALKULASI (KANAN - 8 KOLOM) -->
+        <section class="lg:col-span-8 flex flex-col gap-5">
+
+            <!-- BANNER MASKOT INTERAKTIF 2D: GEOHOO (Persis Gambar Referensi) -->
+            <div class="cartoon-card p-4 bg-gradient-to-r from-orange-100 via-amber-50 to-sky-100 flex flex-col sm:flex-row items-center justify-between gap-4 relative overflow-visible">
+                <!-- Gelembung Dialog Komik -->
+                <div class="speech-bubble p-3.5 sm:p-4 flex-1 w-full">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <span class="inline-flex items-center gap-1.5 bg-orange-500 text-white text-[11px] font-cartoon font-bold px-2.5 py-0.5 rounded-full border-2 border-slate-800">
+                            <i class="fa-solid fa-robot"></i> GEOHOO • Asisten Geometri
+                        </span>
+                        <div class="flex gap-1.5">
+                            <button onclick="geohooRandomTip()" class="bg-sky-300 hover:bg-sky-200 text-slate-900 border-2 border-slate-800 rounded-lg px-2.5 py-0.5 text-[11px] font-extrabold shadow-[2px_2px_0px_#1e293b] active:translate-y-0.5 transition" title="Tips Seru">
+                                💡 Tips
+                            </button>
+                            <button onclick="geohooMiniQuiz()" class="bg-emerald-300 hover:bg-emerald-200 text-slate-900 border-2 border-slate-800 rounded-lg px-2.5 py-0.5 text-[11px] font-extrabold shadow-[2px_2px_0px_#1e293b] active:translate-y-0.5 transition" title="Tantangan Kuis Geometri">
+                                🎯 Kuis Kilat!
+                            </button>
+                        </div>
+                    </div>
+                    <p id="geohoo-speech" class="text-xs sm:text-sm font-extrabold text-slate-800 leading-relaxed">
+                        Halo Sobat Geometri! Aku <span class="text-orange-600">Geohoo</span>! Yuk klik bangun ruang di samping atau putar objek 3D di bawah ini untuk melihat keajaiban geometri! 🚀
+                    </p>
+                    <!-- Opsi Kuis Interaktif (Muncul saat tombol Kuis diklik) -->
+                    <div id="geohoo-quiz-options" class="hidden mt-2.5 flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- Karakter SVG Maskot Geohoo (Persis Referensi Burung Hantu Robot Putih-Oranye-Hitam) -->
+                <div onclick="interactWithGeohoo()" title="Klik Geohoo untuk menyapa!" class="cursor-pointer select-none flex-shrink-0 flex flex-col items-center group">
+                    <div id="geohoo-avatar" class="geohoo-idle w-32 h-32 sm:w-36 sm:h-36 drop-shadow-[3px_4px_0px_rgba(30,41,59,0.28)] transition-transform group-hover:scale-105">
+                        <svg viewBox="0 0 220 215" class="w-full h-full overflow-visible" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <!-- Gradien 3D-Shaded Putih, Oranye, Hitam, & Mata Bercahaya -->
+                                <linearGradient id="whiteArmor" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#ffffff"/>
+                                    <stop offset="70%" stop-color="#f1f5f9"/>
+                                    <stop offset="100%" stop-color="#cbd5e1"/>
+                                </linearGradient>
+                                <linearGradient id="orangeArmor" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#fb923c"/>
+                                    <stop offset="55%" stop-color="#f97316"/>
+                                    <stop offset="100%" stop-color="#c2410c"/>
+                                </linearGradient>
+                                <linearGradient id="darkArmor" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" stop-color="#334155"/>
+                                    <stop offset="50%" stop-color="#1e293b"/>
+                                    <stop offset="100%" stop-color="#0f172a"/>
+                                </linearGradient>
+                                <radialGradient id="eyeGlow" cx="50%" cy="50%" r="50%">
+                                    <stop offset="0%" stop-color="#fef08a"/>
+                                    <stop offset="55%" stop-color="#facc15"/>
+                                    <stop offset="85%" stop-color="#f97316"/>
+                                    <stop offset="100%" stop-color="#ea580c"/>
+                                </radialGradient>
+                            </defs>
+
+                            <!-- SAYAP MEKANIK BERLAPIS DI SISI KIRI/BELAKANG (Persis Pose Referensi) -->
+                            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round">
+                                <!-- Bulu Sayap Atas Oranye-Hitam -->
+                                <path d="M58 108 L18 96 C12 103, 20 112, 34 114 L56 116 Z" fill="url(#orangeArmor)"/>
+                                <path d="M24 98 L16 96 C13 101, 17 107, 25 109 Z" fill="#0f172a"/>
+                                <!-- Bulu Sayap Kedua Putih-Oranye -->
+                                <path d="M55 115 L10 118 C6 126, 16 133, 32 130 L56 124 Z" fill="url(#whiteArmor)"/>
+                                <path d="M20 117 L10 118 C7 123, 12 128, 22 128 Z" fill="url(#orangeArmor)"/>
+                                <!-- Bulu Sayap Ketiga Oranye-Hitam -->
+                                <path d="M56 123 L14 140 C12 148, 24 152, 38 144 L58 131 Z" fill="url(#orangeArmor)"/>
+                                <path d="M22 137 L14 140 C13 145, 19 149, 27 146 Z" fill="#0f172a"/>
+                                <!-- Bulu Sayap Keempat Putih-Oranye -->
+                                <path d="M60 130 L28 156 C28 164, 40 165, 50 154 L64 136 Z" fill="url(#whiteArmor)"/>
+                                <path d="M35 151 L28 156 C28 161, 35 163, 41 158 Z" fill="url(#orangeArmor)"/>
+                                <!-- Bulu Sayap Bawah Oranye -->
+                                <path d="M64 136 L44 166 C46 173, 56 172, 62 160 L70 142 Z" fill="url(#orangeArmor)"/>
+                                <!-- Bulu Sayap Kecil Sisi Kanan Belakang -->
+                                <path d="M148 118 L174 114 C178 121, 170 128, 158 128 L146 126 Z" fill="url(#orangeArmor)"/>
+                                <path d="M148 126 L178 130 C180 137, 170 142, 158 138 L146 133 Z" fill="url(#whiteArmor)"/>
+                                <path d="M146 133 L172 145 C172 152, 162 154, 152 147 L144 139 Z" fill="url(#orangeArmor)"/>
+                            </g>
+
+                            <!-- KAKI ROBOT FUTURISTIK (Persis Referensi) -->
+                            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round">
+                                <!-- Paha & Lutut Kiri -->
+                                <rect x="74" y="150" width="22" height="22" rx="8" fill="url(#whiteArmor)"/>
+                                <path d="M74 156 L96 156 L96 163 L74 163 Z" fill="#0f172a"/>
+                                <circle cx="85" cy="164" r="4" fill="url(#orangeArmor)"/>
+                                <!-- Sepatu Kiri -->
+                                <path d="M64 182 C64 169, 98 169, 99 182 L101 193 C101 197, 62 197, 62 193 Z" fill="url(#whiteArmor)"/>
+                                <path d="M63 185 Q81 180 100 185 L101 191 Q81 187 62 191 Z" fill="url(#orangeArmor)"/>
+                                <path d="M62 191 Q81 188 101 191 L101 196 C101 198, 62 198, 62 196 Z" fill="#0f172a"/>
+
+                                <!-- Paha & Lutut Kanan -->
+                                <rect x="112" y="150" width="22" height="22" rx="8" fill="url(#whiteArmor)"/>
+                                <path d="M112 156 L134 156 L134 163 L112 163 Z" fill="#0f172a"/>
+                                <circle cx="123" cy="164" r="4" fill="url(#orangeArmor)"/>
+                                <!-- Sepatu Kanan -->
+                                <path d="M109 182 C110 169, 144 169, 144 182 L146 193 C146 197, 107 197, 107 193 Z" fill="url(#whiteArmor)"/>
+                                <path d="M108 185 Q127 180 145 185 L146 191 Q127 187 107 191 Z" fill="url(#orangeArmor)"/>
+                                <path d="M107 191 Q127 188 146 191 L146 196 C146 198, 107 198, 107 196 Z" fill="#0f172a"/>
+                            </g>
+
+                            <!-- BADAN ARMOR ROBOT PUTIH-ORANYE-HITAM -->
+                            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round">
+                                <!-- Torso Utama -->
+                                <path d="M68 106 L140 106 C145 126, 142 148, 134 156 L74 156 C66 148, 63 126, 68 106 Z" fill="url(#whiteArmor)"/>
+                                <!-- Pelindung Pinggang Hitam & Garis Oranye -->
+                                <path d="M68 136 Q104 150 140 136 L136 154 Q104 163 72 154 Z" fill="url(#darkArmor)"/>
+                                <path d="M72 141 Q104 153 136 141" fill="none" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+                                <!-- Lambang Kubus Isometrik Oranye di Dada -->
+                                <g transform="translate(104, 124)">
+                                    <polygon points="0,-13 11.5,-6.5 11.5,6.5 0,13 -11.5,6.5 -11.5,-6.5" fill="#ffffff" stroke="#f97316" stroke-width="2.6"/>
+                                    <polyline points="-11.5,-6.5 0,0 11.5,-6.5" fill="none" stroke="#f97316" stroke-width="2.4"/>
+                                    <line x1="0" y1="0" x2="0" y2="13" stroke="#f97316" stroke-width="2.4"/>
+                                </g>
+                            </g>
+
+                            <!-- LENGAN KIRI (Sisi Kanan Gambar) + TONGKAT PENUNJUK (POINTER) -->
+                            <g class="geohoo-arm-pointer" stroke="#0f172a" stroke-width="3" stroke-linejoin="round">
+                                <!-- Bahu Armor -->
+                                <path d="M136 105 C148 104, 156 112, 155 122 L139 124 Z" fill="url(#whiteArmor)"/>
+                                <path d="M142 106 C150 106, 155 111, 155 116 L142 116 Z" fill="url(#orangeArmor)"/>
+                                <!-- Lengan Bawah & Tangan Hitam -->
+                                <rect x="143" y="116" width="16" height="22" rx="8" fill="url(#whiteArmor)" transform="rotate(-28 151 127)"/>
+                                <circle cx="160" cy="116" r="8.5" fill="url(#darkArmor)"/>
+                                <!-- Tongkat Penunjuk Hitam dengan Ujung Oranye -->
+                                <line x1="161" y1="115" x2="195" y2="62" stroke="#0f172a" stroke-width="5.5" stroke-linecap="round"/>
+                                <line x1="186" y1="76" x2="195" y2="62" stroke="#f97316" stroke-width="5.5" stroke-linecap="round"/>
+                                <circle cx="195.5" cy="61.5" r="3" fill="#facc15" stroke="#0f172a" stroke-width="1.8"/>
+                            </g>
+
+                            <!-- LENGAN KANAN (Sisi Kiri Gambar) + BUKU GEOMETRI HITAM -->
+                            <g stroke="#0f172a" stroke-width="3" stroke-linejoin="round">
+                                <!-- Bahu Armor Kiri -->
+                                <path d="M72 105 C60 104, 52 112, 53 122 L69 124 Z" fill="url(#whiteArmor)"/>
+                                <path d="M66 106 C58 106, 53 111, 53 116 L66 116 Z" fill="url(#orangeArmor)"/>
+                                <!-- Buku Hitam Tebal dengan Ikon Kubus Oranye -->
+                                <g transform="translate(52, 113) rotate(-6)">
+                                    <!-- Halaman Putih Buku -->
+                                    <rect x="2" y="2" width="32" height="40" rx="4" fill="#f8fafc"/>
+                                    <!-- Sampul Depan Hitam -->
+                                    <rect x="0" y="5" width="30" height="39" rx="4" fill="url(#darkArmor)"/>
+                                    <!-- Ikon Kubus Oranye pada Sampul Buku -->
+                                    <g transform="translate(15, 24)">
+                                        <polygon points="0,-8 7,-4 7,4 0,8 -7,4 -7,-4" fill="none" stroke="#f97316" stroke-width="2.2"/>
+                                        <polyline points="-7,-4 0,0 7,-4" fill="none" stroke="#f97316" stroke-width="1.8"/>
+                                        <line x1="0" y1="0" x2="0" y2="8" stroke="#f97316" stroke-width="1.8"/>
+                                    </g>
+                                </g>
+                                <!-- Tangan Hitam Memegang Buku -->
+                                <rect x="49" y="122" width="16" height="18" rx="8" fill="url(#whiteArmor)" transform="rotate(20 57 131)"/>
+                                <circle cx="64" cy="136" r="7.5" fill="url(#darkArmor)"/>
+                            </g>
+
+                            <!-- KEPALA BURUNG HANTU ROBOT CHIBI (Persis Referensi) -->
+                            <g stroke="#0f172a" stroke-width="3.2" stroke-linejoin="round">
+                                <!-- Bulu Pipi Runcing Putih di Samping -->
+                                <polygon points="48,68 30,65 44,82 34,88 50,94" fill="url(#whiteArmor)"/>
+                                <polygon points="160,68 178,65 164,82 174,88 158,94" fill="url(#whiteArmor)"/>
+
+                                <!-- Tanduk / Bulu Alis Oranye Panjang Melengkung -->
+                                <path d="M62 52 C44 42, 30 24, 26 14 C44 20, 68 30, 84 42 Z" fill="url(#orangeArmor)"/>
+                                <path d="M146 52 C164 42, 178 24, 182 14 C164 20, 140 30, 124 42 Z" fill="url(#orangeArmor)"/>
+
+                                <!-- Bentuk Kepala Bulat Lebar -->
+                                <ellipse cx="104" cy="72" rx="57" ry="44" fill="url(#whiteArmor)"/>
+
+                                <!-- Aksen Mahkota V Oranye Berlapis di Dahi -->
+                                <path d="M76 31 L104 49 L132 31 L122 29 L104 41 L86 29 Z" fill="url(#orangeArmor)"/>
+                                <path d="M88 28 L104 38 L120 28" fill="none" stroke="#0f172a" stroke-width="2.5"/>
+
+                                <!-- Visor / Masker Wajah Hitam Melengkung -->
+                                <path d="M56 71 C56 50, 93 48, 104 63 C115 48, 152 50, 152 71 C152 93, 120 98, 104 89 C88 98, 56 93, 56 71 Z" fill="url(#darkArmor)"/>
+                            </g>
+
+                            <!-- MATA BULAT BESAR BERCAHAYA KUNING-ORANYE -->
+                            <g class="geohoo-eyes">
+                                <!-- Mata Kiri -->
+                                <circle cx="80" cy="73" r="16" fill="url(#eyeGlow)" stroke="#f97316" stroke-width="1.5"/>
+                                <circle cx="82" cy="72" r="9.5" fill="#0f172a"/>
+                                <circle cx="77" cy="67" r="3.5" fill="#ffffff"/>
+                                <circle cx="86" cy="76" r="1.5" fill="#fef08a"/>
+
+                                <!-- Mata Kanan -->
+                                <circle cx="128" cy="73" r="16" fill="url(#eyeGlow)" stroke="#f97316" stroke-width="1.5"/>
+                                <circle cx="126" cy="72" r="9.5" fill="#0f172a"/>
+                                <circle cx="122" cy="67" r="3.5" fill="#ffffff"/>
+                                <circle cx="131" cy="76" r="1.5" fill="#fef08a"/>
+                            </g>
+
+                            <!-- PARUH ORANYE KECIL TERBUKA CERIA -->
+                            <g stroke="#0f172a" stroke-width="2.8" stroke-linejoin="round">
+                                <path d="M96 81 Q104 74 112 81 L104 96 Z" fill="url(#orangeArmor)"/>
+                                <path d="M98 84 Q104 92 110 84 Q104 87 98 84 Z" fill="#991b1b" stroke="none"/>
+                            </g>
+                        </svg>
+                    </div>
+                    <span class="text-[10px] font-extrabold bg-slate-800 text-yellow-300 px-3 py-0.5 rounded-full -mt-1 shadow">
+                        Klik Geohoo!
+                    </span>
+                </div>
+            </div>
+
+            <!-- KANVAS SIMULASI 3D & JARING-JARING 2D -->
+            <div class="cartoon-card relative overflow-hidden bg-sky-100 h-[440px] sm:h-[470px] flex items-center justify-center">
+                <!-- Badge Instruksi Interaksi -->
+                <div id="canvas-instruction-badge" class="absolute top-3.5 left-3.5 bg-white/95 border-2 border-slate-800 px-3 py-1.5 rounded-xl text-xs font-extrabold text-slate-800 pointer-events-none flex items-center gap-2 z-20 shadow-[3px_3px_0px_#1e293b]">
+                    <i class="fa-solid fa-hand-sparkles text-orange-500"></i> Geser layar untuk memutar 3D
+                </div>
+
+                <!-- Badge Nama Bangun Aktif di Pojok Kanan Atas Canvas -->
+                <div id="canvas-shape-badge" class="absolute top-3.5 right-3.5 bg-yellow-300 border-2 border-slate-800 px-3.5 py-1.5 rounded-xl text-xs font-cartoon font-bold text-slate-900 pointer-events-none z-20 shadow-[3px_3px_0px_#1e293b]">
+                    KUBUS 3D
+                </div>
+
+                <!-- Tombol Reset Kamera (Khusus Mode 3D) -->
+                <button id="btn-reset-cam" onclick="resetCameraView()" class="cartoon-btn absolute bottom-3.5 right-3.5 bg-white hover:bg-amber-100 text-slate-800 px-3 py-1.5 text-xs font-extrabold z-20 flex items-center gap-1.5">
+                    <i class="fa-solid fa-compress text-sky-600"></i> Reset Sudut
+                </button>
+
+                <!-- Legenda Garis Lipatan (Khusus Mode Jaring-Jaring 2D) -->
+                <div id="net-2d-legend" class="hidden absolute bottom-3.5 left-3.5 right-3.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-20">
+                    <div class="bg-white/95 border-2 border-slate-800 px-3 py-1.5 rounded-xl text-[11px] font-extrabold text-slate-800 flex items-center gap-3 shadow-[3px_3px_0px_#1e293b]">
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-4 h-0.5 bg-slate-800 inline-block"></span> Garis Potong
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-4 h-0.5 border-b-2 border-dashed border-orange-600 inline-block"></span> Garis Lipatan (Rusuk)
+                        </span>
+                    </div>
+                    <button onclick="toggleNet()" class="pointer-events-auto cartoon-btn bg-yellow-300 hover:bg-yellow-200 text-slate-900 px-3 py-1.5 text-xs font-extrabold flex items-center gap-1.5">
+                        <i class="fa-solid fa-cube text-orange-600"></i> Lipat ke 3D
+                    </button>
+                </div>
+
+                <!-- Container 3D Three.js -->
+                <div id="canvas-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+                <!-- Container Jaring-Jaring 2D Datar (SVG Presisi) -->
+                <div id="net-2d-container" class="hidden w-full h-full grid-paper-2d flex items-center justify-center p-6 pt-14 pb-14">
+                    <!-- SVG 2D Dirender Dinamis oleh JS -->
+                </div>
+            </div>
+
+            <!-- KARTU HASIL PERHITUNGAN REAL-TIME -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+                <!-- Volume -->
+                <div class="cartoon-card p-4 bg-gradient-to-br from-sky-200 to-blue-100">
+                    <div class="inline-flex items-center gap-1.5 bg-white border-2 border-slate-800 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-sky-800 uppercase">
+                        <i class="fa-solid fa-fill-drip"></i> Volume (V)
+                    </div>
+                    <div id="calc-volume" class="text-2xl font-cartoon font-bold text-slate-900 mt-1.5">27.000</div>
+                    <div class="text-[11px] font-bold text-slate-600">cm³ (satuan kubik)</div>
+                </div>
+
+                <!-- Luas Permukaan -->
+                <div class="cartoon-card p-4 bg-gradient-to-br from-purple-200 to-pink-100">
+                    <div class="inline-flex items-center gap-1.5 bg-white border-2 border-slate-800 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-purple-800 uppercase">
+                        <i class="fa-solid fa-layer-group"></i> Luas Permukaan (L)
+                    </div>
+                    <div id="calc-surface" class="text-2xl font-cartoon font-bold text-slate-900 mt-1.5">5.400</div>
+                    <div class="text-[11px] font-bold text-slate-600">cm² (satuan persegi)</div>
+                </div>
+
+                <!-- Panjang Rusuk -->
+                <div class="cartoon-card p-4 bg-gradient-to-br from-emerald-200 to-teal-100">
+                    <div class="inline-flex items-center gap-1.5 bg-white border-2 border-slate-800 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-emerald-800 uppercase">
+                        <i class="fa-solid fa-ruler"></i> Total Panjang Rusuk
+                    </div>
+                    <div id="calc-edges" class="text-2xl font-cartoon font-bold text-slate-900 mt-1.5">360</div>
+                    <div class="text-[11px] font-bold text-slate-600">cm (keliling kerangka)</div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- FOOTER CERIA -->
+    <footer class="mt-6 border-t-4 border-slate-800 bg-amber-300 text-center py-3.5 px-4 text-xs font-extrabold text-slate-900">
+        GEOMETRI PLAYGROUND &copy; 2026 &bull; Belajar Matematika Jadi Seru Bareng Geohoo! &bull; Karya <span class="underline">Setyo Angga Maulana</span> & <span class="underline">Akmal Muqsidinata</span>
+    </footer>
+
+    <!-- SKRIP APLIKASI -->
+    <script>
+        let scene, camera, renderer, gridHelper;
+        let currentShape = 'cube';
+        let shapeMesh, analysisGroup;
+        let isNetOpen = false;
+        let showEdges = false, showFaces = false, showCorners = false;
+        let popPending = false, spawnStart = 0, camTarget = null;
+        const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+
+        // Angka hitung naik/turun dengan halus
+        function animateNumber(id, to) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const from = el._v || 0;
+            el._v = to;
+            cancelAnimationFrame(el._raf);
+            const t0 = performance.now(), dur = 550;
+            const fmt = n => n.toLocaleString('id-ID', { maximumFractionDigits: 1 });
+            const step = now => {
+                const k = Math.min(1, (now - t0) / dur);
+                const e = 1 - Math.pow(1 - k, 3);
+                el.innerText = fmt(from + (to - from) * e);
+                if (k < 1) el._raf = requestAnimationFrame(step);
+                else el.innerText = fmt(to);
+            };
+            el._raf = requestAnimationFrame(step);
+        }
+
+        let dim1 = 30, dim2 = 25, dim3 = 35;
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let cameraAngleX = 1.05, cameraAngleY = 0.75, cameraDistance = 11.5;
+
+        // Data Lengkap Bangun Ruang & Dialog Spesifik Geohoo
+        const shapeData = {
+            cube: {
+                name: "Kubus",
+                badge: "KUBUS 3D",
+                netBadge: "JARING-JARING KUBUS (2D)",
+                colorHex: 0x38bdf8,
+                fill2D: "#7dd3fc",
+                base2D: "#38bdf8",
+                btnBg: "bg-sky-400 text-slate-900",
+                desc: "Bangun ruang 3D yang dibatasi oleh 6 sisi berbentuk persegi yang sama persis (kongruen).",
+                vFormula: "s × s × s = s³",
+                sFormula: "6 × s²",
+                rFormula: "12 × s",
+                properties: "• 6 Sisi Persegi<br>• 12 Rusuk Sama Panjang<br>• 8 Titik Sudut",
+                geohooIntro: "Ini dia <b>Kubus</b>! Semua 6 sisinya berbentuk persegi kembar lho. Coba klik tombol <b>Buka Jaring-Jaring 2D</b> untuk melihat hamparan 6 perseginya! 📦",
+                geohooNet: "Taraa! Ini dia <b>Jaring-Jaring 2D Kubus</b> (pola salib/huruf T)! Ada <b>6 buah persegi</b> kongruen dengan panjang sisi <b>{s} cm</b>. Garis putus-putus adalah tempat lipatannya! 🧩✨"
+            },
+            cuboid: {
+                name: "Balok",
+                badge: "BALOK 3D",
+                netBadge: "JARING-JARING BALOK (2D)",
+                colorHex: 0x34d399,
+                fill2D: "#6ee7b7",
+                base2D: "#34d399",
+                btnBg: "bg-emerald-400 text-slate-900",
+                desc: "Bangun ruang yang punya 3 pasang sisi berhadapan yang sejajar dan sama besar (persegi panjang).",
+                vFormula: "p × l × t",
+                sFormula: "2(pl + pt + lt)",
+                rFormula: "4(p + l + t)",
+                properties: "• 6 Sisi (3 Pasang)<br>• 12 Rusuk (4p, 4l, 4t)<br>• 8 Titik Sudut",
+                geohooIntro: "Kamu memilih <b>Balok</b>! Mirip kotak sepatu atau penghapusmu kan? Coba geser slider <b>p, l, dan t</b> untuk melihat bentuknya memanjang! 🧱",
+                geohooNet: "Lihat hamparan <b>Jaring-Jaring 2D Balok</b> ini! Terdiri dari <b>3 pasang persegi panjang</b> (Alas & Tutup, Depan & Belakang, Kiri & Kanan) yang saling berhadapan! 📐"
+            },
+            pyramid: {
+                name: "Limas Segi Empat",
+                badge: "LIMAS SEGI EMPAT",
+                netBadge: "JARING-JARING LIMAS (2D)",
+                colorHex: 0xfbbf24,
+                fill2D: "#fde047",
+                base2D: "#facc15",
+                btnBg: "bg-amber-400 text-slate-900",
+                desc: "Bangun ruang dengan alas segi empat dan 4 sisi tegak berbentuk segitiga yang bertemu di satu puncak.",
+                vFormula: "⅓ × Luas Alas × t",
+                sFormula: "Luas Alas + 4 × Luas Segitiga",
+                rFormula: "4s_alas + 4s_tegak",
+                properties: "• 5 Sisi (1 Alas, 4 Tegak)<br>• 8 Rusuk<br>• 5 Titik Sudut (1 Puncak)",
+                geohooIntro: "Wih, <b>Limas Segi Empat</b>! Bentuknya mirip Piramida di Mesir! Ingat rumus volumenya selalu pakai faktor <b>⅓</b> ya! 🏜️",
+                geohooNet: "Keren kan! <b>Jaring-Jaring 2D Limas Segi Empat</b> berbentuk seperti bintang mekar: terdiri dari <b>1 alas persegi</b> di tengah dan <b>4 sisi tegak segitiga</b> di sekelilingnya! ⭐"
+            },
+            prism: {
+                name: "Prisma Segitiga",
+                badge: "PRISMA SEGITIGA",
+                netBadge: "JARING-JARING PRISMA (2D)",
+                colorHex: 0xc084fc,
+                fill2D: "#d8b4fe",
+                base2D: "#c084fc",
+                btnBg: "bg-purple-400 text-slate-900",
+                desc: "Bangun ruang yang punya alas dan atap berbentuk segitiga kongruen serta 3 sisi tegak persegi panjang.",
+                vFormula: "Luas Alas Segitiga × t",
+                sFormula: "(2 × Luas Alas) + (Keliling Alas × t)",
+                rFormula: "(2 × Keliling Alas) + 3t",
+                properties: "• 5 Sisi (2 Segitiga, 3 Persegi Panjang)<br>• 9 Rusuk<br>• 6 Titik Sudut",
+                geohooIntro: "Ini <b>Prisma Segitiga</b>! Bentuknya mirip tenda kemah atau cokelat batangan segitiga! Alas dan tutupnya selalu kembar! ⛺",
+                geohooNet: "Ini dia <b>Jaring-Jaring 2D Prisma Segitiga</b>! Terdiri dari <b>3 persegi panjang</b> sebagai selimut tegak serta <b>2 segitiga sama sisi</b> (Alas & Tutup) di kiri dan kanan! ⛺"
+            },
+            cylinder: {
+                name: "Tabung",
+                badge: "TABUNG 3D",
+                netBadge: "JARING-JARING TABUNG (2D)",
+                colorHex: 0xf97316,
+                fill2D: "#fb923c",
+                base2D: "#f97316",
+                btnBg: "bg-orange-400 text-slate-900",
+                desc: "Bangun ruang sisi lengkung dengan alas dan tutup berupa lingkaran identik serta selimut persegi panjang melengkung.",
+                vFormula: "π × r² × t",
+                sFormula: "2πr(r + t)",
+                rFormula: "2 × (2πr) = 4πr",
+                properties: "• 3 Sisi (2 Lingkaran, 1 Selimut)<br>• 2 Rusuk Lengkung<br>• 0 Titik Sudut",
+                geohooIntro: "Sekarang kita lihat <b>Tabung</b>! Mirip kaleng susu atau celenganmu di rumah. Tabung tidak punya titik sudut sama sekali lho! 🥫",
+                geohooNet: "Ajaib! Saat dibedah menjadi <b>Jaring-Jaring 2D</b>, selimut tabung berubah menjadi <b>persegi panjang</b> dengan panjang <b>2πr</b> (keliling lingkaran) dan <b>2 lingkaran</b> alas & tutup! 🥫"
+            },
+            cone: {
+                name: "Kerucut",
+                badge: "KERUCUT 3D",
+                netBadge: "JARING-JARING KERUCUT (2D)",
+                colorHex: 0x1e40af,
+                fill2D: "#3b82f6",
+                base2D: "#1d4ed8",
+                btnBg: "bg-blue-800 text-white",
+                desc: "Limas istimewa beralas lingkaran dengan satu titik puncak lancip dan selimut berbentuk juring lingkaran.",
+                vFormula: "⅓ × π × r² × t",
+                sFormula: "πr(r + s) [s = garis pelukis]",
+                rFormula: "2πr (1 Rusuk Lengkung)",
+                properties: "• 2 Sisi (Alas & Selimut)<br>• 1 Rusuk Lengkung<br>• 1 Titik Puncak",
+                geohooIntro: "Yummy, <b>Kerucut</b>! Bentuknya mirip cone es krim atau topi ulang tahun! Volumenya tepat <b>⅓</b> dari tabung yang jari-jari dan tingginya sama! 🍦",
+                geohooNet: "Perhatikan <b>Jaring-Jaring 2D Kerucut</b>! Selimut kerucut ternyata berbentuk <b>juring lingkaran</b> (seperti potongan pizza) dengan jari-jari garis pelukis (s), ditambah <b>1 lingkaran alas</b>! 🍕"
+            },
+            sphere: {
+                name: "Bola",
+                badge: "BOLA 3D",
+                netBadge: "BOLA 3D",
+                colorHex: 0x22d3ee,
+                fill2D: "#67e8f9",
+                base2D: "#22d3ee",
+                btnBg: "bg-cyan-400 text-slate-900",
+                desc: "Bangun ruang sisi lengkung sempurna di mana semua titik di permukaannya berjarak sama (r) dari titik pusat.",
+                vFormula: "⁴/₃ × π × r³",
+                sFormula: "4 × π × r²",
+                rFormula: "0 (Tidak Punya Rusuk)",
+                properties: "• 1 Sisi Lengkung Penuh<br>• 0 Rusuk<br>• 0 Titik Sudut",
+                geohooIntro: "Ini <b>Bola</b>! Bangun ruang paling simetris di alam semesta, seperti bola sepak dan planet Bumi! Luas kulitnya sama dengan 4 kali luas lingkarannya! 🌍",
+                geohooNet: "Eits! <b>Bola</b> tidak memiliki jaring-jaring bidang datar yang sempurna karena seluruh permukaannya melengkung ke segala arah (seperti kulit jeruk yang dikupas)! 🌍"
+            }
+        };
+
+        // Kumpulan Tips & Kuis Seru Geohoo untuk Pelajar
+        const geohooTips = [
+            "Tahukah kamu? Pada kubus dengan rusuk <b>s</b>, panjang diagonal ruangnya selalu <b>s√3</b>! Trik cepat saat ujian matematika nih! ⚡",
+            "Biar nggak tertukar: Rumus volume <b>Prisma & Tabung</b> = Luas Alas × Tinggi. Kalau yang lancip (<b>Limas & Kerucut</b>) tinggal dikali <b>⅓</b>! 🧠",
+            "Gunakan <b>Detektor Unsur Ruang</b> (Rusuk Merah, Sisi Putih, Sudut Hitam) untuk menghitung jumlah titik sudut dan rusuk secara visual! 🔍",
+            "Coba perbesar jari-jari (r) pada Bola atau Tabung—perhatikan bagaimana volumenya melonjak jauh lebih cepat daripada luas permukaannya! 📈",
+            "Jaring-jaring kubus punya <b>11 pola berbeda</b> lho! Pola yang kita buka di sini adalah pola salib / huruf T yang paling populer! 🧩"
+        ];
+
+        const geohooQuizzes = [
+            {
+                q: "Kuis Kilat! Berapa banyak jumlah rusuk pada bangun ruang Kubus?",
+                options: ["8 Rusuk", "12 Rusuk", "6 Rusuk"],
+                answer: 1,
+                explain: "Tepat sekali! Kubus punya 12 rusuk yang semuanya sama panjang! 🎉"
+            },
+            {
+                q: "Kuis Kilat! Jika sebuah Tabung dan Kerucut punya jari-jari & tinggi sama, berapa perbandingan volume Kerucut terhadap Tabung?",
+                options: ["1 : 2", "1 : 3", "1 : 4"],
+                answer: 1,
+                explain: "Keren! Volume kerucut adalah ⅓ × πr²t, jadi perbandingannya 1 : 3 dengan tabung! 🌟"
+            },
+            {
+                q: "Kuis Kilat! Bangun ruang manakah yang memiliki 5 sisi, 8 rusuk, dan 5 titik sudut?",
+                options: ["Prisma Segitiga", "Limas Segi Empat", "Balok"],
+                answer: 1,
+                explain: "Mantap! Limas Segi Empat punya 1 alas persegi + 4 sisi tegak segitiga = 5 sisi dan 8 rusuk! 🏆"
+            },
+            {
+                q: "Kuis Kilat! Berapa jumlah titik sudut yang dimiliki oleh bangun ruang Tabung?",
+                options: ["0 Titik Sudut", "2 Titik Sudut", "4 Titik Sudut"],
+                answer: 0,
+                explain: "Betul! Tabung dibatasi sisi lengkung sehingga punya 0 titik sudut! 👏"
+            }
+        ];
+
+        function showToast(msg) {
+            const toast = document.getElementById('cartoon-toast');
+            document.getElementById('toast-message').innerText = msg;
+            toast.classList.add('show');
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3400);
+        }
+
+        function triggerGeohooTalk(htmlText, hideQuiz = true) {
+            const speechEl = document.getElementById('geohoo-speech');
+            const avatarEl = document.getElementById('geohoo-avatar');
+            const quizBox = document.getElementById('geohoo-quiz-options');
+
+            if (hideQuiz) quizBox.classList.add('hidden');
+            speechEl.innerHTML = htmlText;
+            speechEl.classList.remove('speech-in'); void speechEl.offsetWidth; speechEl.classList.add('speech-in');
+
+            avatarEl.classList.remove('geohoo-jump');
+            void avatarEl.offsetWidth;
+            avatarEl.classList.add('geohoo-jump');
+        }
+
+        function interactWithGeohoo() {
+            const greetings = [
+                "Hoot-hoot! Aku Geohoo! Klik tombol <b>Kuis Kilat</b> di atas kalau kamu berani uji kemampuan geometrimu! 🦉✨",
+                "Semangat belajarnya ya Sobat Geometri! Coba klik <b>Buka Jaring-Jaring 2D</b> untuk melihat pola datar setiap bangun ruang! 🧩",
+                "Kalau ada rumus yang bikin bingung, lihat kotak ungu <b>Catatan Rumus Geohoo</b> di sebelah kiri ya! 📘"
+            ];
+            const pick = greetings[Math.floor(Math.random() * greetings.length)];
+            triggerGeohooTalk(pick);
+        }
+
+        function geohooRandomTip() {
+            const tip = geohooTips[Math.floor(Math.random() * geohooTips.length)];
+            triggerGeohooTalk(tip);
+        }
+
+        function geohooMiniQuiz() {
+            const quiz = geohooQuizzes[Math.floor(Math.random() * geohooQuizzes.length)];
+            triggerGeohooTalk(`<b>${quiz.q}</b>`, false);
+            const quizBox = document.getElementById('geohoo-quiz-options');
+            quizBox.innerHTML = '';
+            quizBox.classList.remove('hidden');
+
+            quiz.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "bg-yellow-300 hover:bg-yellow-200 border-2 border-slate-800 rounded-xl px-3 py-1 text-xs font-extrabold text-slate-900 shadow-[2px_2px_0px_#1e293b] active:translate-y-0.5 transition";
+                btn.innerText = opt;
+                btn.classList.add('pop-in'); btn.style.animationDelay = (idx * 90) + 'ms';
+                btn.onclick = () => {
+                    if (idx === quiz.answer) {
+                        triggerGeohooTalk(`✅ <b>BENAR!</b> ${quiz.explain}`);
+                    } else {
+                        triggerGeohooTalk(`❌ <b>Ups, kurang tepat!</b> Jawaban yang benar adalah <b>${quiz.options[quiz.answer]}</b>. Yuk coba kuis lagi!`);
+                    }
+                };
+                quizBox.appendChild(btn);
+            });
+        }
+
+        function init() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xe0f2fe);
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+            updateCameraPosition();
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            gridHelper = new THREE.GridHelper(16, 16, 0x38bdf8, 0xbae6fd);
+            gridHelper.position.y = -2.4;
+            scene.add(gridHelper);
+
+            container.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                cameraAngleY -= (e.clientX - previousMousePosition.x) * 0.008;
+                cameraAngleX -= (e.clientY - previousMousePosition.y) * 0.008;
+                cameraAngleX = Math.max(0.15, Math.min(Math.PI - 0.15, cameraAngleX));
+                updateCameraPosition();
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+            window.addEventListener('mouseup', () => { isDragging = false; });
+
+            container.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                }
+            }, { passive: true });
+            container.addEventListener('touchmove', (e) => {
+                if (!isDragging || e.touches.length !== 1) return;
+                cameraAngleY -= (e.touches[0].clientX - previousMousePosition.x) * 0.01;
+                cameraAngleX -= (e.touches[0].clientY - previousMousePosition.y) * 0.01;
+                cameraAngleX = Math.max(0.15, Math.min(Math.PI - 0.15, cameraAngleX));
+                updateCameraPosition();
+                previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }, { passive: true });
+            container.addEventListener('touchend', () => { isDragging = false; });
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+            scene.add(ambientLight);
+
+            const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight1.position.set(10, 20, 15);
+            scene.add(dirLight1);
+
+            const dirLight2 = new THREE.DirectionalLight(0xfef08a, 0.45);
+            dirLight2.position.set(-12, -10, -10);
+            scene.add(dirLight2);
+
+            setupSliders();
+            buildShape();
+            updateUI();
+
+            window.addEventListener('resize', () => {
+                if (!container) return;
+                const w = container.parentElement.clientWidth;
+                const h = container.parentElement.clientHeight;
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h);
+            });
+            animate();
+        }
+
+        function resetCameraView() {
+            const TWO_PI = Math.PI * 2;
+            cameraAngleY = ((cameraAngleY % TWO_PI) + TWO_PI) % TWO_PI;
+            if (cameraAngleY > Math.PI) cameraAngleY -= TWO_PI;
+            camTarget = { x: 1.05, y: 0.75, d: 11.5 };
+            triggerGeohooTalk("Sudut pandang kamera 3D sudah dikembalikan ke posisi awal! 🔄");
+        }
+
+        function updateCameraPosition() {
+            camera.position.x = cameraDistance * Math.sin(cameraAngleX) * Math.sin(cameraAngleY);
+            camera.position.y = cameraDistance * Math.cos(cameraAngleX);
+            camera.position.z = cameraDistance * Math.sin(cameraAngleX) * Math.cos(cameraAngleY);
+            camera.lookAt(0, 0, 0);
+        }
+
+        function syncNetViewUI() {
+            const netChanged = (window._lastNet !== isNetOpen);
+            window._lastNet = isNetOpen;
+            setTimeout(() => {
+                if (!netChanged) return;
+                const el = document.getElementById(isNetOpen ? 'net-2d-container' : 'canvas-container');
+                el.classList.remove('view-swap'); void el.offsetWidth; el.classList.add('view-swap');
+            }, 0);
+            const canvas3D = document.getElementById('canvas-container');
+            const net2D = document.getElementById('net-2d-container');
+            const instBadge = document.getElementById('canvas-instruction-badge');
+            const shapeBadge = document.getElementById('canvas-shape-badge');
+            const resetBtn = document.getElementById('btn-reset-cam');
+            const netLegend = document.getElementById('net-2d-legend');
+            const btnNet = document.getElementById('btn-net');
+            const netText = document.getElementById('net-text');
+
+            if (isNetOpen) {
+                canvas3D.classList.add('hidden');
+                net2D.classList.remove('hidden');
+                resetBtn.classList.add('hidden');
+                netLegend.classList.remove('hidden');
+
+                instBadge.innerHTML = `<i class="fa-solid fa-vector-square text-orange-500"></i> Tampilan Jaring-Jaring 2D Datar`;
+                shapeBadge.innerText = shapeData[currentShape].netBadge;
+
+                btnNet.className = "cartoon-btn w-full py-3 px-4 font-cartoon font-bold text-sm tracking-wide flex items-center justify-center gap-2 bg-yellow-300 hover:bg-yellow-200 text-slate-900 ring-2 ring-slate-900";
+                netText.innerText = "Lipat Kembali ke 3D";
+
+                render2DNet();
+            } else {
+                canvas3D.classList.remove('hidden');
+                net2D.classList.add('hidden');
+                resetBtn.classList.remove('hidden');
+                netLegend.classList.add('hidden');
+
+                instBadge.innerHTML = `<i class="fa-solid fa-hand-sparkles text-orange-500"></i> Geser layar untuk memutar 3D`;
+                shapeBadge.innerText = shapeData[currentShape].badge;
+
+                btnNet.className = "cartoon-btn w-full py-3 px-4 font-cartoon font-bold text-sm tracking-wide flex items-center justify-center gap-2 bg-orange-400 hover:bg-orange-300 text-slate-900";
+                netText.innerText = "Buka Jaring-Jaring 2D";
+
+                const parent = canvas3D.parentElement;
+                if (renderer && camera && parent) {
+                    camera.aspect = parent.clientWidth / parent.clientHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(parent.clientWidth, parent.clientHeight);
+                }
+            }
+        }
+
+        function setShape(shape) {
+            currentShape = shape;
+            popPending = true;
+            if (shape === 'sphere' && isNetOpen) {
+                isNetOpen = false;
+            }
+            syncNetViewUI();
+
+            const defaultBtnStyles = {
+                cube: "bg-sky-100 text-slate-800 hover:bg-sky-300",
+                cuboid: "bg-emerald-100 text-slate-800 hover:bg-emerald-300",
+                pyramid: "bg-amber-100 text-slate-800 hover:bg-amber-300",
+                prism: "bg-purple-100 text-slate-800 hover:bg-purple-300",
+                cylinder: "bg-orange-100 text-slate-800 hover:bg-orange-300",
+                cone: "bg-blue-100 text-blue-950 hover:bg-blue-200",
+                sphere: "bg-cyan-100 text-slate-800 hover:bg-cyan-300 col-span-3"
+            };
+
+            Object.keys(defaultBtnStyles).forEach(key => {
+                const btn = document.getElementById(`btn-${key}`);
+                const icon = btn.querySelector('i');
+                if (key === shape) {
+                    btn.className = `shape-btn cartoon-btn py-2.5 px-2 font-cartoon font-bold text-xs flex ${key === 'sphere' ? 'items-center justify-center gap-2 col-span-3' : 'flex-col items-center gap-1'} ${shapeData[key].btnBg} ring-2 ring-slate-900 scale-[1.03]`;
+                    if (icon && key === 'cone') icon.className = 'fa-solid fa-ice-cream text-lg text-yellow-300';
+                } else {
+                    btn.className = `shape-btn cartoon-btn py-2.5 px-2 font-cartoon font-semibold text-xs flex ${key === 'sphere' ? 'items-center justify-center gap-2 col-span-3' : 'flex-col items-center gap-1'} ${defaultBtnStyles[key]}`;
+                    if (icon && key === 'cone') icon.className = 'fa-solid fa-ice-cream text-lg text-blue-800';
+                }
+            });
+
+            if (isNetOpen) {
+                const msg = shapeData[shape].geohooNet.replace('{s}', dim1);
+                triggerGeohooTalk(msg);
+            } else {
+                triggerGeohooTalk(shapeData[shape].geohooIntro);
+            }
+
+            setupSliders();
+            buildShape();
+            updateUI();
+            updateCalculations();
+        }
+
+        function setupSliders() {
+            const container = document.getElementById('sliders-container');
+            container.innerHTML = '';
+            if (currentShape === 'cuboid') {
+                container.innerHTML = `
+                    <div>
+                        <div class="flex justify-between text-xs font-extrabold text-slate-700 mb-1"><span>Panjang (p)</span><span id="v1" class="bg-white border border-slate-800 px-2 rounded-md text-orange-600">${dim1} cm</span></div>
+                        <input type="range" min="1" max="100" value="${dim1}" class="cartoon-slider" oninput="onSliderChange(1, this.value)">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-extrabold text-slate-700 mb-1"><span>Lebar (l)</span><span id="v2" class="bg-white border border-slate-800 px-2 rounded-md text-emerald-600">${dim2} cm</span></div>
+                        <input type="range" min="1" max="100" value="${dim2}" class="cartoon-slider" oninput="onSliderChange(2, this.value)">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-extrabold text-slate-700 mb-1"><span>Tinggi (t)</span><span id="v3" class="bg-white border border-slate-800 px-2 rounded-md text-sky-600">${dim3} cm</span></div>
+                        <input type="range" min="1" max="100" value="${dim3}" class="cartoon-slider" oninput="onSliderChange(3, this.value)">
+                    </div>
+                `;
+            } else if (currentShape === 'cone' || currentShape === 'cylinder') {
+                container.innerHTML = `
+                    <div>
+                        <div class="flex justify-between text-xs font-extrabold text-slate-700 mb-1"><span>Jari-jari Alas (r)</span><span id="v1" class="bg-white border border-slate-800 px-2 rounded-md text-orange-600">${dim1} cm</span></div>
+                        <input type="range" min="1" max="100" value="${dim1}" class="cartoon-slider" oninput="onSliderChange(1, this.value)">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-extrabold text-slate-700 mb-1"><span>Tinggi (t)</span><span id="v3" class="bg-white border border-slate-800 px-2 rounded-md text-sky-600">${dim3} cm</span></div>
+                        <input type="range" min="1" max="100" value="${dim3}" class="cartoon-slider" oninput="onSliderChange(3, this.value)">
+                    </div>
+                `;
+            } else {
+                const labelName = currentShape === 'sphere' ? 'Jari-jari Bola (r)' : 'Panjang Sisi / Alas (s)';
+                container.innerHTML = `
+                    <div>
+                        <div class="flex justify-between text-xs font-extrabold text-slate-700 mb-1"><span>${labelName}</span><span id="v1" class="bg-white border border-slate-800 px-2 rounded-md text-orange-600">${dim1} cm</span></div>
+                        <input type="range" min="1" max="100" value="${dim1}" class="cartoon-slider" oninput="onSliderChange(1, this.value)">
+                    </div>
+                `;
+            }
+        }
+
+        let sliderSpeechCooldown = false;
+        function onSliderChange(id, val) {
+            val = parseFloat(val);
+            if (id === 1) dim1 = val;
+            if (id === 2) dim2 = val;
+            if (id === 3) dim3 = val;
+            const disp = document.getElementById(`v${id}`);
+            if (disp) disp.innerText = val + " cm";
+            document.getElementById('dim-val-label').innerText = val + " cm";
+
+            if (isNetOpen) {
+                render2DNet();
+            } else {
+                buildShape();
+            }
+            updateCalculations();
+
+            if (!sliderSpeechCooldown) {
+                sliderSpeechCooldown = true;
+                triggerGeohooTalk(`Wushh! Ukuran diubah ke <b>${val} cm</b>! Lihat bagaimana bentuk serta Volume dan Luas Permukaannya ikut menyesuaikan! 📐`);
+                setTimeout(() => { sliderSpeechCooldown = false; }, 3500);
+            }
+        }
+
+        function toggleAnalysis(type) {
+            if (isNetOpen) {
+                isNetOpen = false;
+                syncNetViewUI();
+            }
+            if (type === 'edges') {
+                showEdges = !showEdges;
+                triggerGeohooTalk(showEdges
+                    ? "Garis <b>Rusuk (Merah)</b> aktif! Rusuk adalah garis pertemuan antara dua sisi bangun ruang. 🔴"
+                    : "Mode sorotan Rusuk (Merah) dimatikan.");
+            }
+            if (type === 'faces') {
+                showFaces = !showFaces;
+                triggerGeohooTalk(showFaces
+                    ? "Mode <b>Sisi Transparan (Putih)</b> aktif! Sekarang kamu bisa menembus pandang melihat bidang sisi bangun ruang! ⚪"
+                    : "Mode Sisi Transparan (Putih) dimatikan.");
+            }
+            if (type === 'corners') {
+                showCorners = !showCorners;
+                triggerGeohooTalk(showCorners
+                    ? "Titik <b>Sudut (Hitam)</b> aktif! Titik sudut adalah titik pojok tempat bertemunya tiga rusuk atau lebih! ⚫"
+                    : "Mode sorotan Titik Sudut (Hitam) dimatikan.");
+            }
+            updateAnalysisButtonUI('edges', showEdges, 'bg-rose-400 text-slate-900');
+            updateAnalysisButtonUI('faces', showFaces, 'bg-white text-slate-900');
+            updateAnalysisButtonUI('corners', showCorners, 'bg-slate-800 text-white');
+            buildShape();
+        }
+
+        function updateAnalysisButtonUI(type, active, activeClasses) {
+            const btn = document.getElementById(`btn-${type}`);
+            if (type === 'edges') {
+                btn.className = active
+                    ? `cartoon-btn py-2.5 px-1.5 font-extrabold text-[11px] ${activeClasses} flex flex-col items-center gap-1 ring-2 ring-slate-900`
+                    : `cartoon-btn py-2.5 px-1.5 font-extrabold text-[11px] bg-rose-50 hover:bg-rose-100 text-slate-800 flex flex-col items-center gap-1`;
+            } else if (type === 'faces') {
+                btn.className = active
+                    ? `cartoon-btn py-2.5 px-1.5 font-extrabold text-[11px] ${activeClasses} flex flex-col items-center gap-1 ring-2 ring-slate-900`
+                    : `cartoon-btn py-2.5 px-1.5 font-extrabold text-[11px] bg-slate-100 hover:bg-white text-slate-800 flex flex-col items-center gap-1`;
+            } else if (type === 'corners') {
+                btn.className = active
+                    ? `cartoon-btn py-2.5 px-1.5 font-extrabold text-[11px] ${activeClasses} flex flex-col items-center gap-1 ring-2 ring-orange-400`
+                    : `cartoon-btn py-2.5 px-1.5 font-extrabold text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-800 flex flex-col items-center gap-1`;
+                const icon = btn.querySelector('i');
+                if (icon) {
+                    icon.className = active
+                        ? 'fa-solid fa-circle-dot text-white text-base'
+                        : 'fa-solid fa-circle-dot text-slate-900 text-base';
+                }
+            }
+        }
+
+        function toggleNet() {
+            if (currentShape === 'sphere') {
+                showToast("Bola tidak memiliki jaring-jaring bidang datar 2D!");
+                triggerGeohooTalk(shapeData.sphere.geohooNet);
+                return;
+            }
+            isNetOpen = !isNetOpen;
+            syncNetViewUI();
+
+            if (isNetOpen) {
+                const msg = shapeData[currentShape].geohooNet.replace('{s}', dim1);
+                triggerGeohooTalk(msg);
+            } else {
+                buildShape();
+                triggerGeohooTalk(`Hap! Jaring-jaring 2D sudah dilipat kembali menjadi <b>${shapeData[currentShape].name} 3D</b> yang utuh! 📦`);
+            }
+        }
+
+        // GENERATOR JARING-JARING 2D DATAR PRESISI (SVG) UNTUK SEMUA BANGUN RUANG
+        function render2DNet() {
+            const container = document.getElementById('net-2d-container');
+            const data = shapeData[currentShape];
+            const fill = data.fill2D;
+            const baseFill = data.base2D;
+            const stroke = "#1e293b";
+            let svgContent = "";
+
+            if (currentShape === 'cube') {
+                const s = 68;
+                const cx = 225, cy = 126;
+                svgContent = `
+                    <svg viewBox="0 0 540 320" class="w-full h-full max-w-[540px] max-h-[320px] net-2d-animate drop-shadow-[4px_4px_0px_rgba(30,41,59,0.18)]">
+                        <rect x="${cx - s}" y="${cy}" width="${s}" height="${s}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+                        <rect x="${cx}" y="${cy - s}" width="${s}" height="${s}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+                        <rect x="${cx}" y="${cy}" width="${s}" height="${s}" fill="${baseFill}" stroke="${stroke}" stroke-width="3"/>
+                        <rect x="${cx}" y="${cy + s}" width="${s}" height="${s}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+                        <rect x="${cx + s}" y="${cy}" width="${s}" height="${s}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+                        <rect x="${cx + 2*s}" y="${cy}" width="${s}" height="${s}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+
+                        <line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy + s}" stroke="#ea580c" stroke-width="3" stroke-dasharray="6,4"/>
+                        <line x1="${cx}" y1="${cy}" x2="${cx + s}" y2="${cy}" stroke="#ea580c" stroke-width="3" stroke-dasharray="6,4"/>
+                        <line x1="${cx}" y1="${cy + s}" x2="${cx + s}" y2="${cy + s}" stroke="#ea580c" stroke-width="3" stroke-dasharray="6,4"/>
+                        <line x1="${cx + s}" y1="${cy}" x2="${cx + s}" y2="${cy + s}" stroke="#ea580c" stroke-width="3" stroke-dasharray="6,4"/>
+                        <line x1="${cx + 2*s}" y1="${cy}" x2="${cx + 2*s}" y2="${cy + s}" stroke="#ea580c" stroke-width="3" stroke-dasharray="6,4"/>
+
+                        <g font-family="Nunito, sans-serif" font-size="11" font-weight="900" fill="#1e293b" text-anchor="middle" dominant-baseline="middle">
+                            <text x="${cx - s/2}" y="${cy + s/2}">Kiri</text>
+                            <text x="${cx + s/2}" y="${cy - s/2}">Belakang</text>
+                            <text x="${cx + s/2}" y="${cy + s/2}">ALAS</text>
+                            <text x="${cx + s/2}" y="${cy + 1.5*s}">Depan</text>
+                            <text x="${cx + 1.5*s}" y="${cy + s/2}">Kanan</text>
+                            <text x="${cx + 2.5*s}" y="${cy + s/2}">TUTUP</text>
+                        </g>
+
+                        <text x="${cx + s/2}" y="${cy - s - 10}" font-family="Fredoka, sans-serif" font-size="13" font-weight="700" fill="#ea580c" text-anchor="middle">s = ${dim1} cm</text>
+                        <text x="${cx - s - 12}" y="${cy + s/2}" font-family="Fredoka, sans-serif" font-size="13" font-weight="700" fill="#ea580c" text-anchor="end" dominant-baseline="middle">s = ${dim1} cm</text>
+                    </svg>
+                `;
+            } else if (currentShape === 'cuboid') {
+                const maxVal = Math.max(dim1, dim2, dim3, 1);
+                const scale = 95 / maxVal;
+                const p = Math.max(46, Math.min(110, dim1 * scale));
+                const l = Math.max(36, Math.min(72, dim2 * scale));
+                const t = Math.max(40, Math.min(82, dim3 * scale));
+
+                const totalW = t + p + t + p;
+                const totalH = l + t + l;
+                const startX = (560 - totalW) / 2;
+                const startY = (320 - totalH) / 2;
+
+                const x0 = startX;
+                const x1 = x0 + t;
+                const x2 = x1 + p;
+                const x3 = x2 + t;
+
+                const y0 = startY;
+                const y1 = y0 + l;
+                const y2 = y1 + t;
+
+                svgContent = `
+                    <svg viewBox="0 0 560 320" class="w-full h-full max-w-[560px] max-h-[320px] net-2d-animate drop-shadow-[4px_4px_0px_rgba(30,41,59,0.18)]">
+                        <rect x="${x0}" y="${y1}" width="${t}" height="${t}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+                        <rect x="${x1}" y="${y0}" width="${p}" height="${l}" fill="${baseFill}" stroke="${stroke}" stroke-width="3"/>
+                        <rect x="${x1}" y="${y1}" width="${p}" height="${t}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+                        <rect x="${x1}" y="${y2}" width="${p}" height="${l}" fill="${baseFill}" stroke="${stroke}" stroke-width="3"/>
+                        <rect x="${x2}" y="${y1}" width="${t}" height="${t}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+                        <rect x="${x3}" y="${y1}" width="${p}" height="${t}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+
+                        <line x1="${x1}" y1="${y1}" x2="${x1}" y2="${y2}" stroke="#ea580c" stroke-width="3" stroke-dasharray="6,4"/>
+                        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y1}" stroke="#ea580c" stroke-width="3" stroke-dasharray="6,4"/>
+                        <line x1="${x1}" y1="${y2}" x2="${x2}" y2="${y2}" stroke="#ea580c" stroke-width="3" stroke-dasharray="6,4"/>
+                        <line x1="${x2}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ea580c" stroke-width="3" stroke-dasharray="6,4"/>
+                        <line x1="${x3}" y1="${y1}" x2="${x3}" y2="${y2}" stroke="#ea580c" stroke-width="3" stroke-dasharray="6,4"/>
+
+                        <g font-family="Nunito, sans-serif" font-size="10" font-weight="900" fill="#1e293b" text-anchor="middle" dominant-baseline="middle">
+                            <text x="${x0 + t/2}" y="${y1 + t/2}">Kiri</text>
+                            <text x="${x1 + p/2}" y="${y0 + l/2}">TUTUP</text>
+                            <text x="${x1 + p/2}" y="${y1 + t/2}">Depan</text>
+                            <text x="${x1 + p/2}" y="${y2 + l/2}">ALAS</text>
+                            <text x="${x2 + t/2}" y="${y1 + t/2}">Kanan</text>
+                            <text x="${x3 + p/2}" y="${y1 + t/2}">Belakang</text>
+                        </g>
+
+                        <text x="${x1 + p/2}" y="${y0 - 8}" font-family="Fredoka, sans-serif" font-size="12" font-weight="700" fill="#059669" text-anchor="middle">p = ${dim1} cm</text>
+                        <text x="${x2 + 8}" y="${y0 + l/2}" font-family="Fredoka, sans-serif" font-size="12" font-weight="700" fill="#ea580c" text-anchor="start" dominant-baseline="middle">l = ${dim2} cm</text>
+                        <text x="${x0 - 8}" y="${y1 + t/2}" font-family="Fredoka, sans-serif" font-size="12" font-weight="700" fill="#0284c7" text-anchor="end" dominant-baseline="middle">t = ${dim3} cm</text>
+                    </svg>
+                `;
+            } else if (currentShape === 'pyramid') {
+                const cx = 260, cy = 160;
+                const hs = 44;
+                const hTri = 78;
+                const tTegak = Math.sqrt(Math.pow(dim1 / 2, 2) + Math.pow(dim1 * 1.2, 2)).toFixed(1);
+
+                svgContent = `
+                    <svg viewBox="0 0 520 320" class="w-full h-full max-w-[520px] max-h-[320px] net-2d-animate drop-shadow-[4px_4px_0px_rgba(30,41,59,0.18)]">
+                        <polygon points="${cx - hs},${cy - hs} ${cx + hs},${cy - hs} ${cx},${cy - hs - hTri}" fill="${fill}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>
+                        <polygon points="${cx - hs},${cy + hs} ${cx + hs},${cy + hs} ${cx},${cy + hs + hTri}" fill="${fill}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>
+                        <polygon points="${cx - hs},${cy - hs} ${cx - hs},${cy + hs} ${cx - hs - hTri},${cy}" fill="${fill}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>
+                        <polygon points="${cx + hs},${cy - hs} ${cx + hs},${cy + hs} ${cx + hs + hTri},${cy}" fill="${fill}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>
+
+                        <rect x="${cx - hs}" y="${cy - hs}" width="${hs*2}" height="${hs*2}" fill="${baseFill}" stroke="${stroke}" stroke-width="3"/>
+                        <rect x="${cx - hs}" y="${cy - hs}" width="${hs*2}" height="${hs*2}" fill="none" stroke="#ea580c" stroke-width="3" stroke-dasharray="6,4"/>
+
+                        <text x="${cx}" y="${cy}" font-family="Nunito, sans-serif" font-size="12" font-weight="900" fill="#1e293b" text-anchor="middle" dominant-baseline="middle">ALAS</text>
+                        <text x="${cx}" y="${cy - hs - hTri*0.38}" font-family="Nunito, sans-serif" font-size="10" font-weight="800" fill="#1e293b" text-anchor="middle">Sisi Tegak</text>
+                        <text x="${cx}" y="${cy + hs + hTri*0.42}" font-family="Nunito, sans-serif" font-size="10" font-weight="800" fill="#1e293b" text-anchor="middle">Sisi Tegak</text>
+
+                        <text x="${cx}" y="${cy + 16}" font-family="Fredoka, sans-serif" font-size="11" font-weight="700" fill="#9a3412" text-anchor="middle">s = ${dim1} cm</text>
+                        <text x="${cx + hs + hTri + 12}" y="${cy}" font-family="Fredoka, sans-serif" font-size="12" font-weight="700" fill="#ea580c" text-anchor="start" dominant-baseline="middle">t_segitiga ≈ ${tTegak} cm</text>
+                    </svg>
+                `;
+            } else if (currentShape === 'prism') {
+                const cx = 260, cy = 160;
+                const wRect = 110;
+                const hRect = 58;
+                const hTri = hRect * Math.sin(Math.PI / 3);
+                const hPrisma = (dim1 * 1.2).toFixed(1);
+
+                const xLeft = cx - wRect / 2;
+                const xRight = cx + wRect / 2;
+                const yTop = cy - 1.5 * hRect;
+                const yMid1 = cy - 0.5 * hRect;
+                const yMid2 = cy + 0.5 * hRect;
+
+                svgContent = `
+                    <svg viewBox="0 0 520 320" class="w-full h-full max-w-[520px] max-h-[320px] net-2d-animate drop-shadow-[4px_4px_0px_rgba(30,41,59,0.18)]">
+                        <rect x="${xLeft}" y="${yTop}" width="${wRect}" height="${hRect}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+                        <rect x="${xLeft}" y="${yMid1}" width="${wRect}" height="${hRect}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+                        <rect x="${xLeft}" y="${yMid2}" width="${wRect}" height="${hRect}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+
+                        <polygon points="${xLeft},${yMid1} ${xLeft},${yMid2} ${xLeft - hTri},${cy}" fill="${baseFill}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>
+                        <polygon points="${xRight},${yMid1} ${xRight},${yMid2} ${xRight + hTri},${cy}" fill="${baseFill}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>
+
+                        <line x1="${xLeft}" y1="${yMid1}" x2="${xRight}" y2="${yMid1}" stroke="#ea580c" stroke-width="3" stroke-dasharray="6,4"/>
+                        <line x1="${xLeft}" y1="${yMid2}" x2="${xRight}" y2="${yMid2}" stroke="#ea580c" stroke-width="3" stroke-dasharray="6,4"/>
+                        <line x1="${xLeft}" y1="${yMid1}" x2="${xLeft}" y2="${yMid2}" stroke="#ea580c" stroke-width="3" stroke-dasharray="6,4"/>
+                        <line x1="${xRight}" y1="${yMid1}" x2="${xRight}" y2="${yMid2}" stroke="#ea580c" stroke-width="3" stroke-dasharray="6,4"/>
+
+                        <g font-family="Nunito, sans-serif" font-size="11" font-weight="900" fill="#1e293b" text-anchor="middle" dominant-baseline="middle">
+                            <text x="${cx}" y="${yTop + hRect/2}">Sisi Tegak 1</text>
+                            <text x="${cx}" y="${cy}">Sisi Tegak 2</text>
+                            <text x="${cx}" y="${yMid2 + hRect/2}">Sisi Tegak 3</text>
+                            <text x="${xLeft - hTri*0.42}" y="${cy}" font-size="10">ALAS</text>
+                            <text x="${xRight + hTri*0.42}" y="${cy}" font-size="10">TUTUP</text>
+                        </g>
+
+                        <text x="${cx}" y="${yTop - 10}" font-family="Fredoka, sans-serif" font-size="12" font-weight="700" fill="#7e22ce" text-anchor="middle">t_prisma = ${hPrisma} cm</text>
+                        <text x="${xRight + hTri + 10}" y="${cy}" font-family="Fredoka, sans-serif" font-size="12" font-weight="700" fill="#ea580c" text-anchor="start" dominant-baseline="middle">s_alas = ${dim1} cm</text>
+                    </svg>
+                `;
+            } else if (currentShape === 'cylinder') {
+                const cx = 260, cy = 160;
+                const rPx = 38;
+                const wSelimut = 220;
+                const hSelimut = 96;
+                const keliling = (2 * Math.PI * dim1).toFixed(1);
+
+                const x0 = cx - wSelimut / 2;
+                const y0 = cy - hSelimut / 2;
+
+                svgContent = `
+                    <svg viewBox="0 0 520 320" class="w-full h-full max-w-[520px] max-h-[320px] net-2d-animate drop-shadow-[4px_4px_0px_rgba(30,41,59,0.18)]">
+                        <circle cx="${cx}" cy="${y0 - rPx}" r="${rPx}" fill="${baseFill}" stroke="${stroke}" stroke-width="3"/>
+                        <rect x="${x0}" y="${y0}" width="${wSelimut}" height="${hSelimut}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+                        <circle cx="${cx}" cy="${y0 + hSelimut + rPx}" r="${rPx}" fill="${baseFill}" stroke="${stroke}" stroke-width="3"/>
+
+                        <line x1="${cx}" y1="${y0 - rPx}" x2="${cx + rPx}" y2="${y0 - rPx}" stroke="#1e293b" stroke-width="2.5" stroke-dasharray="4,3"/>
+                        <circle cx="${cx}" cy="${y0 - rPx}" r="3" fill="#1e293b"/>
+
+                        <g font-family="Nunito, sans-serif" font-size="11" font-weight="900" fill="#1e293b" text-anchor="middle" dominant-baseline="middle">
+                            <text x="${cx}" y="${y0 - rPx - 12}">TUTUP</text>
+                            <text x="${cx}" y="${cy}">SELIMUT TABUNG</text>
+                            <text x="${cx}" y="${y0 + hSelimut + rPx}">ALAS</text>
+                        </g>
+
+                        <text x="${cx + rPx + 10}" y="${y0 - rPx}" font-family="Fredoka, sans-serif" font-size="12" font-weight="700" fill="#ea580c" text-anchor="start" dominant-baseline="middle">r = ${dim1} cm</text>
+                        <text x="${cx}" y="${cy + 18}" font-family="Fredoka, sans-serif" font-size="12" font-weight="700" fill="#9a3412" text-anchor="middle">Panjang = 2πr ≈ ${keliling} cm</text>
+                        <text x="${x0 - 10}" y="${cy}" font-family="Fredoka, sans-serif" font-size="12" font-weight="700" fill="#c2410c" text-anchor="end" dominant-baseline="middle">t = ${dim3} cm</text>
+                    </svg>
+                `;
+            } else if (currentShape === 'cone') {
+                const sVal = Math.sqrt(Math.pow(dim1, 2) + Math.pow(dim3, 2)).toFixed(1);
+                const apexX = 260, apexY = 34;
+                const R = 148;
+                const halfAngle = 0.62;
+                const x1 = apexX - R * Math.sin(halfAngle);
+                const y1 = apexY + R * Math.cos(halfAngle);
+                const x2 = apexX + R * Math.sin(halfAngle);
+                const y2 = apexY + R * Math.cos(halfAngle);
+                const rBase = 44;
+                const baseCy = apexY + R + rBase;
+
+                svgContent = `
+                    <svg viewBox="0 0 520 320" class="w-full h-full max-w-[520px] max-h-[320px] net-2d-animate drop-shadow-[4px_4px_0px_rgba(30,41,59,0.18)]">
+                        <path d="M ${apexX} ${apexY} L ${x1.toFixed(1)} ${y1.toFixed(1)} A ${R} ${R} 0 0 0 ${x2.toFixed(1)} ${y2.toFixed(1)} Z"
+                              fill="${fill}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>
+                        <circle cx="${apexX}" cy="${baseCy}" r="${rBase}" fill="${baseFill}" stroke="${stroke}" stroke-width="3"/>
+
+                        <line x1="${apexX}" y1="${baseCy}" x2="${apexX + rBase}" y2="${baseCy}" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="4,3"/>
+                        <circle cx="${apexX}" cy="${baseCy}" r="3" fill="#ffffff"/>
+
+                        <g font-family="Nunito, sans-serif" font-size="11" font-weight="900" fill="#ffffff" text-anchor="middle" dominant-baseline="middle">
+                            <text x="${apexX}" y="${apexY + R * 0.56}">SELIMUT KERUCUT</text>
+                            <text x="${apexX}" y="${apexY + R * 0.68}" font-size="10" fill="#dbeafe">(Juring Lingkaran)</text>
+                            <text x="${apexX}" y="${baseCy - 12}">ALAS</text>
+                        </g>
+
+                        <text x="${x2 + 12}" y="${(apexY + y2)/2}" font-family="Fredoka, sans-serif" font-size="12" font-weight="700" fill="#1e40af" text-anchor="start">s ≈ ${sVal} cm</text>
+                        <text x="${apexX + rBase + 10}" y="${baseCy}" font-family="Fredoka, sans-serif" font-size="12" font-weight="700" fill="#1d4ed8" text-anchor="start" dominant-baseline="middle">r = ${dim1} cm</text>
+                    </svg>
+                `;
+            }
+
+            container.innerHTML = svgContent;
+        }
+
+        function buildShape() {
+            if (shapeMesh) scene.remove(shapeMesh);
+            if (analysisGroup) scene.remove(analysisGroup);
+
+            shapeMesh = new THREE.Group();
+            analysisGroup = new THREE.Group();
+
+            // Sisi (Putih) menggunakan 0xffffff transparan saat showFaces aktif agar titik sudut hitam & rusuk merah terlihat kontras
+            const activeColor = showFaces ? 0xffffff : shapeData[currentShape].colorHex;
+            let mainMat = new THREE.MeshPhysicalMaterial({
+                color: activeColor,
+                metalness: 0.05,
+                roughness: 0.32,
+                clearcoat: 0.3,
+                transparent: true,
+                opacity: showFaces ? 0.65 : 0.96,
+                side: THREE.DoubleSide
+            });
+
+            // Permukaan 3D mulus bersih tanpa garis bawaan
+            let geom, sf = 0.045;
+            if (currentShape === 'cube') {
+                let s = dim1 * sf;
+                geom = new THREE.BoxGeometry(s, s, s);
+                shapeMesh.add(new THREE.Mesh(geom, mainMat));
+            } else if (currentShape === 'cuboid') {
+                geom = new THREE.BoxGeometry(dim1 * sf, dim3 * sf, dim2 * sf);
+                shapeMesh.add(new THREE.Mesh(geom, mainMat));
+            } else if (currentShape === 'pyramid') {
+                let rBase = dim1 * sf * 0.7071;
+                let h = dim1 * 1.2 * sf;
+                geom = new THREE.ConeGeometry(rBase, h, 4);
+                const mesh = new THREE.Mesh(geom, mainMat);
+                mesh.rotation.y = Math.PI / 4;
+                shapeMesh.add(mesh);
+            } else if (currentShape === 'prism') {
+                geom = new THREE.CylinderGeometry(dim1 * sf * 0.6, dim1 * sf * 0.6, dim1 * 1.2 * sf, 3);
+                shapeMesh.add(new THREE.Mesh(geom, mainMat));
+            } else if (currentShape === 'cylinder') {
+                geom = new THREE.CylinderGeometry(dim1 * sf, dim1 * sf, dim3 * sf, 64);
+                shapeMesh.add(new THREE.Mesh(geom, mainMat));
+            } else if (currentShape === 'cone') {
+                geom = new THREE.ConeGeometry(dim1 * sf, dim3 * sf, 64);
+                shapeMesh.add(new THREE.Mesh(geom, mainMat));
+            } else if (currentShape === 'sphere') {
+                geom = new THREE.SphereGeometry(dim1 * sf, 48, 48);
+                shapeMesh.add(new THREE.Mesh(geom, mainMat));
+            }
+
+            // Mode Analisis Geometri (Rusuk Merah & Titik Sudut Hitam Pekat)
+            if (currentShape !== 'sphere') {
+                if (showEdges) {
+                    if (currentShape === 'cylinder') {
+                        // 2 Rusuk Lengkung (Cincin Atas & Bawah) berwarna Merah
+                        const rCyl = dim1 * sf;
+                        const hhCyl = (dim3 * sf) / 2;
+                        const ringMat = new THREE.MeshBasicMaterial({ color: 0xe11d48 });
+                        const topRing = new THREE.Mesh(new THREE.TorusGeometry(rCyl, 0.024, 12, 64), ringMat);
+                        topRing.rotation.x = Math.PI / 2;
+                        topRing.position.y = hhCyl;
+                        const bottomRing = new THREE.Mesh(new THREE.TorusGeometry(rCyl, 0.024, 12, 64), ringMat);
+                        bottomRing.rotation.x = Math.PI / 2;
+                        bottomRing.position.y = -hhCyl;
+                        analysisGroup.add(topRing, bottomRing);
+                    } else if (currentShape === 'cone') {
+                        // 1 Rusuk Lengkung (Cincin Alas) berwarna Merah
+                        const rCone = dim1 * sf;
+                        const hhCone = (dim3 * sf) / 2;
+                        const ringMat = new THREE.MeshBasicMaterial({ color: 0xe11d48 });
+                        const baseRing = new THREE.Mesh(new THREE.TorusGeometry(rCone, 0.024, 12, 64), ringMat);
+                        baseRing.rotation.x = Math.PI / 2;
+                        baseRing.position.y = -hhCone;
+                        analysisGroup.add(baseRing);
+                    } else {
+                        const edgeLines = new THREE.LineSegments(
+                            new THREE.EdgesGeometry(geom),
+                            new THREE.LineBasicMaterial({ color: 0xe11d48, linewidth: 3 })
+                        );
+                        if (currentShape === 'pyramid') edgeLines.rotation.y = Math.PI / 4;
+                        analysisGroup.add(edgeLines);
+                    }
+                }
+                if (showCorners) {
+                    // Bola solid HITAM PEKAT bersih tanpa wireframe putih
+                    const spMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+                    let cornerPositions = [];
+
+                    if (currentShape === 'cube' || currentShape === 'cuboid') {
+                        let w = dim1 * sf, h = currentShape === 'cube' ? dim1 * sf : dim3 * sf, d = currentShape === 'cube' ? dim1 * sf : dim2 * sf;
+                        let hw = w / 2, hh = h / 2, hd = d / 2;
+                        cornerPositions = [
+                            [-hw, -hh, -hd], [hw, -hh, -hd], [hw, -hh, hd], [-hw, -hh, hd],
+                            [-hw, hh, -hd], [hw, hh, -hd], [hw, hh, hd], [-hw, hh, hd]
+                        ];
+                    } else if (currentShape === 'pyramid') {
+                        let hs = (dim1 * sf) / 2;
+                        let hh = (dim1 * 1.2 * sf) / 2;
+                        cornerPositions = [
+                            [-hs, -hh, -hs], [hs, -hh, -hs], [hs, -hh, hs], [-hs, -hh, hs],
+                            [0, hh, 0]
+                        ];
+                    } else if (currentShape === 'prism') {
+                        let r = dim1 * sf * 0.6;
+                        let hh = (dim1 * 1.2 * sf) / 2;
+                        for (let i = 0; i < 3; i++) {
+                            let ang = (i * 2 * Math.PI / 3) + Math.PI / 2;
+                            let x = r * Math.cos(ang);
+                            let z = r * Math.sin(ang);
+                            cornerPositions.push([x, -hh, z], [x, hh, z]);
+                        }
+                    } else if (currentShape === 'cone') {
+                        let hh = (dim3 * sf) / 2;
+                        cornerPositions = [[0, hh, 0]];
+                    }
+
+                    cornerPositions.forEach(pos => {
+                        let sp = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 20), spMat);
+                        sp.position.set(...pos);
+                        analysisGroup.add(sp);
+                    });
+                }
+            }
+
+            scene.add(shapeMesh);
+            scene.add(analysisGroup);
+            if (popPending) { spawnStart = performance.now(); popPending = false; }
+        }
+
+        function updateUI() {
+            const data = shapeData[currentShape];
+            document.getElementById('info-panel').innerHTML = `
+                <div class="bg-white p-3 rounded-xl border-2 border-slate-800 shadow-[2px_2px_0px_#1e293b]">
+                    <span class="text-orange-600 font-cartoon font-bold text-sm">${data.name}:</span> ${data.desc}
+                </div>
+                <div class="p-3 bg-white rounded-xl border-2 border-slate-800 shadow-[2px_2px_0px_#1e293b] space-y-1.5">
+                    <div><span class="bg-sky-200 border border-slate-800 px-1.5 py-0.5 rounded text-slate-900 font-extrabold">Volume:</span> <code class="font-bold text-sky-800">${data.vFormula}</code></div>
+                    <div><span class="bg-purple-200 border border-slate-800 px-1.5 py-0.5 rounded text-slate-900 font-extrabold">Luas:</span> <code class="font-bold text-purple-800">${data.sFormula}</code></div>
+                    <div><span class="bg-emerald-200 border border-slate-800 px-1.5 py-0.5 rounded text-slate-900 font-extrabold">Rusuk:</span> <code class="font-bold text-emerald-800">${data.rFormula}</code></div>
+                </div>
+                <div class="bg-amber-100 p-2.5 rounded-xl border-2 border-slate-800 text-slate-800 font-extrabold leading-relaxed">
+                    ${data.properties}
+                </div>
+            `;
+            updateCalculations();
+        }
+
+        function updateCalculations() {
+            let v = 0, s = 0, r = 0;
+            if (currentShape === 'cube') {
+                v = Math.pow(dim1, 3);
+                s = 6 * Math.pow(dim1, 2);
+                r = 12 * dim1;
+            } else if (currentShape === 'cuboid') {
+                v = dim1 * dim2 * dim3;
+                s = 2 * (dim1 * dim2 + dim1 * dim3 + dim2 * dim3);
+                r = 4 * (dim1 + dim2 + dim3);
+            } else if (currentShape === 'pyramid') {
+                let h = dim1 * 1.2;
+                v = (1 / 3) * (dim1 * dim1) * h;
+                let slant = Math.sqrt(Math.pow(dim1 / 2, 2) + Math.pow(h, 2));
+                s = (dim1 * dim1) + 4 * (0.5 * dim1 * slant);
+                let edgeSlant = Math.sqrt(Math.pow(dim1 / 2, 2) + Math.pow(slant, 2));
+                r = (4 * dim1) + (4 * edgeSlant);
+            } else if (currentShape === 'prism') {
+                let a = dim1, h = dim1 * 1.2, ba = 0.5 * a * (a * Math.sin(Math.PI / 3));
+                v = ba * h;
+                s = (2 * ba) + (3 * a * h);
+                r = (6 * a) + (3 * h);
+            } else if (currentShape === 'cylinder') {
+                v = Math.PI * Math.pow(dim1, 2) * dim3;
+                s = 2 * Math.PI * dim1 * (dim1 + dim3);
+                r = 4 * Math.PI * dim1;
+            } else if (currentShape === 'cone') {
+                v = (1 / 3) * Math.PI * Math.pow(dim1, 2) * dim3;
+                let slant = Math.sqrt(Math.pow(dim1, 2) + Math.pow(dim3, 2));
+                s = Math.PI * dim1 * (dim1 + slant);
+                r = 2 * Math.PI * dim1;
+            } else if (currentShape === 'sphere') {
+                v = (4 / 3) * Math.PI * Math.pow(dim1, 3);
+                s = 4 * Math.PI * Math.pow(dim1, 2);
+                r = 0;
+            }
+            animateNumber('calc-volume', v);
+            animateNumber('calc-surface', s);
+            animateNumber('calc-edges', r);
+        }
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            now = now || performance.now();
+
+            if (isDragging) camTarget = null;
+            if (camTarget) {
+                cameraAngleX += (camTarget.x - cameraAngleX) * 0.1;
+                cameraAngleY += (camTarget.y - cameraAngleY) * 0.1;
+                cameraDistance += (camTarget.d - cameraDistance) * 0.1;
+                updateCameraPosition();
+                if (Math.abs(camTarget.x - cameraAngleX) < 0.002 && Math.abs(camTarget.y - cameraAngleY) < 0.002) camTarget = null;
+            } else if (!isDragging && !isNetOpen) {
+                cameraAngleY += 0.0035;
+                updateCameraPosition();
+            }
+
+            // Bentuk muncul membal + melayang pelan
+            const k = Math.min(1, (now - spawnStart) / 700);
+            const s = Math.max(0.001, easeOutBack(k));
+            const bob = Math.sin(now / 900) * 0.08 * k;
+            [shapeMesh, analysisGroup].forEach(g => {
+                if (!g) return;
+                g.scale.setScalar(s);
+                g.position.y = bob;
+                g.rotation.y = (1 - k) * 1.2;
+            });
+            renderer.render(scene, camera);
+        }
+
+        window.onload = () => { spawnStart = performance.now(); init(); };
+    </script>
+</body>
+</html>

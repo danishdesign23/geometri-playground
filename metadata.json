@@ -1,0 +1,6 @@
+{
+  "name": "Geometri Studio",
+  "description": "Laboratorium visualisasi dan analisis bangun ruang 3D interaktif lengkap dengan rumus, unsur-unsur geometri, serta sorotan rusuk, sisi, dan titik sudut.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
