@@ -635,22 +635,10 @@ export default function App() {
       </main>
 
       {/* FOOTER CERIA */}
-      <footer className="mt-6 border-t-4 border-slate-800 bg-amber-300 py-3 px-4 text-xs font-extrabold text-slate-900">
-        <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="shrink-0 bg-white border-2 border-slate-800 rounded-xl px-2.5 py-1 shadow-[2px_2px_0px_#1e293b]">
-            <img
-              src="/assets/aistudio/logo_danish_09f9d459.png"
-              alt="Logo Danish Printcopy"
-              className="h-7 sm:h-8 w-auto object-contain block"
-            />
-          </div>
-          <p className="flex-1 text-center leading-relaxed">
-            GEOMETRI PLAYGROUND &copy; 2026 &bull; Belajar Matematika Jadi Seru Bareng Geohoo! &bull; Karya{' '}
-            <span className="underline">Setyo Angga Maulana</span> &amp;{' '}
-            <span className="underline">Akmal Muqsidinata</span>
-          </p>
-          <div className="hidden lg:block w-[134px] shrink-0" aria-hidden="true" />
-        </div>
+      <footer className="mt-6 border-t-4 border-slate-800 bg-amber-300 text-center py-3.5 px-4 text-xs font-extrabold text-slate-900">
+        GEOMETRI PLAYGROUND &copy; 2026 &bull; Belajar Matematika Jadi Seru Bareng Geohoo! &bull; Karya{' '}
+        <span className="underline">Setyo Angga Maulana</span> &amp;{' '}
+        <span className="underline">Akmal Muqsidinata</span>
       </footer>
     </div>
   );
